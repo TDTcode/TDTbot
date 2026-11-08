@@ -53,7 +53,7 @@ class Listener:
     async def parse_votes(self, payload, bot):
         if payload.member == bot.user:
             return
-        if not [emotes_equal(payload.emoji, e) for e in self.emojis]:
+        if not any(emotes_equal(payload.emoji, e) for e in self.emojis):
             return
         channel = bot.get_channel(payload.channel_id)
         msg = await channel.fetch_message(payload.message_id)
