@@ -1,0 +1,31 @@
+name: Lint
+
+on:
+  push:
+    branches: [master, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The shared Ruff settings live in botcore (botcore/ruff-shared.toml, see .ruff.toml).  TDTbot has not
+      # adopted botcore as a submodule yet, so fetch it here.  Delete this step (and check out with
+      # `submodules: true` instead) once botcore is a submodule at botcore/.
+      - uses: actions/checkout@v4
+        with:
+          repository: TDTcode/botcore
+          path: botcore
+      - uses: astral-sh/setup-uv@v6
+      # the version requirement (>=0.17.2) is in the shared settings, so a too-old ruff fails loudly
+      - run: uvx ruff check .
+      # TODO: enable once TDTbot has had its one-time `ruff format` commit (38 of 42 files would change today)
+      # - run: uvx ruff format --check .

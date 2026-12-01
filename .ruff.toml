@@ -1,9 +1,52 @@
-# Ruff configuration mirroring .flake8 for Ruff 0.14.0+
-line-length = 120
+# Ruff configuration.  The shared settings (rules, line length, format style, target version) live in
+# botcore, a git submodule at botcore/: see botcore/ruff-shared.toml.  Only repo-specific settings belong here.
+extend = "botcore/ruff-shared.toml"
+extend-exclude = ["botcore"]  # the submodule is linted in its own repository
 
-[lint.per-file-ignores]
-"cogs/wilds.py" = ["E501"]
-"cogs/wit.py" = ["E501"]
-"wit_data/__init__.py" = ["E501"]
-"__init__.py" = ["F401"]
-"*/__init__.py" = ["F401"]
+[lint.extend-per-file-ignores]
+# unpacking fixtures/tuples where only some members are used is idiomatic in tests
+"tests/**" = ["RUF059"]
+
+# --- Baseline ---------------------------------------------------------------------------------------------
+# Violations of the shared rules that already existed when they were adopted (2026-11-28), as the exact
+# (file, rule) pairs, generated from `ruff check --output-format json`.  An entry silences only the listed
+# rules in that file, so new files, and rules not listed for a file, are checked in full.  To pay it down: fix a
+# file (`ruff check --fix` handles many), delete its line, and `ruff check` must stay clean.
+"__main__.py" = ["B007", "BLE001", "C408", "I001", "TRY201"]
+"async_helpers.py" = ["ASYNC251", "C408", "PLE1205", "PLR1711", "RUF015", "SIM102"]
+"bot.py" = ["B009", "C408", "I001", "PLW2901", "RUF015", "RUF100", "SIM102", "SIM103", "TRY004", "UP032"]
+"cogs/__init__.py" = ["I001"]
+"cogs/aar.py" = ["I001", "SIM102"]
+"cogs/activity.py" = ["C408", "FURB171", "I001", "PLE1205", "PLR1711", "RUF013", "RUF015", "RUF100", "TRY301", "UP030", "UP032"]
+"cogs/admin_tools.py" = ["ASYNC251", "C408", "I001", "RUF005", "RUF013", "RUF015", "RUF100", "UP007", "UP030", "UP032"]
+"cogs/auto_mod.py" = ["B018", "I001", "PLW1641", "RUF001", "SIM102", "UP032", "UP039"]
+"cogs/chron.py" = ["C408", "I001", "RUF100", "UP032"]
+"cogs/content.py" = ["ASYNC210", "I001", "PLW2901", "SIM102", "SIM118", "UP032"]
+"cogs/debugging.py" = ["C408", "I001", "RUF013", "RUF015", "RUF100", "S102", "UP030", "UP032"]
+"cogs/direct_messages.py" = ["E501", "FURB110", "I001", "PLR1704", "RUF015", "RUF060", "SIM102", "UP032"]
+"cogs/events.py" = ["BLE001", "C408", "FURB110", "I001", "PLC1802", "PLR5501", "RUF001", "RUF015", "SIM102", "SIM103", "SIM114", "TRY201", "TRY301", "UP007", "UP030", "UP032"]
+"cogs/fashion_contest.py" = ["C408", "I001", "PLW1641", "RUF012", "RUF100", "SIM114", "UP030", "UP032"]
+"cogs/fight_forever.py" = ["I001"]
+"cogs/git_tools.py" = ["I001"]
+"cogs/lfg.py" = ["C408", "I001", "PIE790", "RUF005", "RUF012", "RUF015", "RUF100", "UP032"]
+"cogs/lore.py" = ["ASYNC230", "FURB110", "I001", "TRY301", "UP015"]
+"cogs/main.py" = ["BLE001", "C408", "C416", "I001", "PLE1205", "PLW2901", "RUF013", "RUF015", "UP015", "UP030", "UP032"]
+"cogs/message_parse.py" = ["I001", "SIM103"]
+"cogs/privacy.py" = ["ASYNC240", "I001"]
+"cogs/roasts.py" = ["C408", "C416", "FURB192", "I001", "RUF013", "RUF015", "RUF100", "SIM102", "UP030", "UP032", "UP037"]
+"cogs/snowstorm.py" = ["C403", "C408", "C420", "I001", "PLW0133", "RUF012", "RUF100", "SIM102", "UP030", "UP032"]
+"cogs/spam_filter.py" = ["I001", "RUF100", "SIM102"]
+"cogs/supporters.py" = ["FURB110", "I001", "PLW1641", "RUF015", "RUF100", "UP007", "UP032"]
+"cogs/trick_or_treat.py" = ["C403", "C408", "C420", "I001", "RUF100", "SIM102", "SIM910", "UP030", "UP032"]
+"cogs/vote_listener.py" = ["C420", "I001", "SIM102", "SIM103"]
+"cogs/welcome.py" = ["C408", "RUF005", "RUF015", "RUF100", "SIM102", "TRY201", "UP015", "UP024", "UP030", "UP032"]
+# E501 is deliberate (long game text)
+"cogs/wilds.py" = ["C408", "E501", "I001", "PIE790", "PLW0133", "RUF012", "RUF100", "SIM102", "SIM103", "SIM118", "UP032"]
+"config/users/__init__.py" = ["I001"]
+"git_manage.py" = ["I001", "SIM102"]
+"helpers.py" = ["C408", "C414", "I001", "PLC0206", "PLC0207", "RUF005", "RUF015", "SIM102", "TRY201"]
+"log_init.py" = ["I001", "LOG015", "UP032"]
+"param.py" = ["C408", "FURB129", "I001", "SIM115", "SIM118", "UP004", "UP015", "UP024", "UP030", "UP032"]
+"reloader.py" = ["I001", "SIM102"]
+"tests/test_bot.py" = ["UP017"]
+"twitter.py" = ["FURB129", "I001"]
