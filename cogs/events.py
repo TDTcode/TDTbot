@@ -10,7 +10,7 @@ import traceback
 from typing import Union
 
 from .. import param
-from ..helpers import parse_timezone, minute, day, localize, delocalize
+from ..helpers import parse_timezone, minute, day, localize
 from ..async_helpers import admin_check, wait_until, split_send
 
 
@@ -31,6 +31,12 @@ async def is_stale(message, user):
         if user in rxns[0].users:
             return True
     return False
+
+
+def _minutes_until(when, now):
+    """Whole minutes from `now` until `when` (aware, or naive meaning UTC), never negative.
+    (timedelta.seconds is only the seconds part: it ignores the days, and is huge for a negative delta.)"""
+    return max(0, int((localize(when) - now).total_seconds() // 60))
 
 
 class _Event(dict):
@@ -98,8 +104,7 @@ class _Event(dict):
             out['id'] = message.id
             self._message_channel = message.channel
             # Attributes finished, now deal with timezone crap
-            now = datetime.datetime.now().astimezone(tz).replace(tzinfo=None)
-            today = now.date()  # today in server timezone
+            today = datetime.datetime.now(tz).date()  # today in server timezone
             if not unix_timestamp:
                 i = 0
                 # parse day of week into datetime and assume it's the next day with given name
@@ -146,7 +151,7 @@ class _Event(dict):
                 # make sure datetime is specified with parsed timezone
                 dt = timezone.localize(datetime.datetime.combine(day, t))
                 if tz_parsed:
-                    abrv = timezone.localize(datetime.datetime.now(), is_dst=None).tzname().lower()
+                    abrv = dt.tzname().lower()  # the abbreviation in use at the time of the event
                     if time[4] != abrv and len(time[4]) in [3, 4]:
                         msg = 'I think you meant "{}" instead of "{}".'
                         self._comments.append(msg.format(abrv.upper(), time[4].upper()))
@@ -214,7 +219,7 @@ class _Event(dict):
         if log_channel is None:
             log_channel = self.log_channel
         # check log if the log_message is already there
-        async for msg in log_channel.history(limit=200, after=delocalize(after)):
+        async for msg in log_channel.history(limit=200, after=localize(after)):  # aware: a naive `after` is local time
             if msg.content == log:
                 return
         # if we are registering this event from history
@@ -249,12 +254,12 @@ class _Event(dict):
 
     def future_or_active(self, hours=6):
         """Is this event in the past or near future?"""
-        return (localize(datetime.datetime.utcnow()) - localize(self['datetime']) <=
+        return (datetime.datetime.now(datetime.UTC) - localize(self['datetime']) <=
                 datetime.timedelta(hours=hours))
 
     def past(self):
         """Is this event in the past?"""
-        if localize(self['datetime']) < localize(datetime.datetime.utcnow()):
+        if localize(self['datetime']) < datetime.datetime.now(datetime.UTC):
             return True
         return False
 
@@ -290,9 +295,10 @@ class _Event(dict):
         if channel is None:
             channel = getattr(self.cog, 'channel', param.rc('event_channel'))
         channel = self.cog.bot.find_channel(channel)
+        now = datetime.datetime.now(datetime.UTC)
         dt = localize(self['datetime']) - datetime.timedelta(minutes=dt_min)
-        if dt < localize(datetime.datetime.utcnow()):
-            dt_min = (localize(self['datetime']) - localize(datetime.datetime.utcnow())).seconds // 60
+        if dt < now:
+            dt_min = _minutes_until(self['datetime'], now)
         if prefix is None:
             prefix = 'Your event "{0.name}"'.format(self)
         if eta is None:
@@ -338,7 +344,7 @@ class _Event(dict):
         if dts is None:
             dts = param.rc('event_reminders')[:]
         if self.from_hist:
-            delta = localize(self['datetime']) - localize(datetime.datetime.utcnow())
+            delta = localize(self['datetime']) - datetime.datetime.now(datetime.UTC)
             tmp = [dt for dt in dts if datetime.timedelta(minutes=dt) <= delta]
             if dts != tmp:
                 logger.info('dts changed for event {0.name}'.format(self))
@@ -481,7 +487,7 @@ class Events(commands.Cog):
         # get message object
         message = await self.channel.fetch_message(msg_id)
         dt = datetime.timedelta(minutes=5)
-        not_recent = (localize(datetime.datetime.now()) - localize(message.created_at)) > dt
+        not_recent = (datetime.datetime.now(datetime.UTC) - localize(message.created_at)) > dt
         await self.enroll_event_if_valid(_Event(message, self, from_hist=not_recent))
 
     async def check_history(self, channel=None):
@@ -490,7 +496,7 @@ class Events(commands.Cog):
         if channel is None:
             channel = self.channel
         # only check the last week
-        after = datetime.datetime.utcnow() - datetime.timedelta(days=6, hours=23)
+        after = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=6, hours=23)
         try:
             async for i in channel.history(after=after, limit=200):
                 if i.author != self.bot.user:
@@ -537,10 +543,10 @@ class Events(commands.Cog):
         """Prints time until events. Subcommand of events; usage 'TDT$events dt'"""
         try:
             msg = []
-            now = datetime.datetime.utcnow()
+            now = datetime.datetime.now(datetime.UTC)
             fmt = '{0}) {1.name}: {2}'
             for i, e in enumerate(sorted(self.event_list, key=lambda x: x['datetime'])):
-                dt = localize(e['datetime']) - localize(now)
+                dt = localize(e['datetime']) - now
                 msg.append(fmt.format(i + 1, e, dt))
             msg = '\n'.join(msg)
             if msg:
