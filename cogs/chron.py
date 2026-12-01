@@ -13,6 +13,22 @@ logger = logging.getLogger('discord.' + __name__)
 _mesome = param.users.mesome
 
 
+def next_run(freq, offset, tz, now=None):
+    """The next run (UTC, timezone-aware) of a task: `offset` after the start of the next day, week (Monday)
+    or month, by the wall clock in `tz`. `now` defaults to the current time."""
+    now = datetime.datetime.now(tz) if now is None else now.astimezone(tz)
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
+    if freq == 'monthly':
+        start = (today.replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
+    elif freq == 'weekly':
+        start = today + datetime.timedelta(days=7 - today.weekday())
+    elif freq == 'daily':
+        start = today + datetime.timedelta(days=1)
+    else:
+        raise ValueError('Invalid frequency')
+    return tz.localize(start + offset).astimezone(pytz.utc)
+
+
 class ChronTask:
     def __init__(self, cog, freq, offset, func, *args, context=True, **kwargs):
         self.cog = cog
@@ -31,32 +47,26 @@ class ChronTask:
         self.kwargs = kwargs
         self.context = context
         self.tz = pytz.timezone(param.rc('timezone'))
+        self._task = None
 
     def enroll(self):
-        self.cog.bot.loop.create_task(self.proc())
+        self._task = asyncio.create_task(self.proc())  # keep the reference, or the task can be collected
+
+    def cancel(self):
+        if self._task is not None:
+            self._task.cancel()
+            self._task = None
 
     async def proc(self):
-        args = self.args[:]
-        if self.context is True:
-            self.context = await self.cog.manifest_context()
-        if self.context:
-            if not args:
-                args.append(self.context)
-            elif not isinstance(args[0], discord.Context):
-                args.insert(0, self.context)
-        dt = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        if self.freq == 'monthly':
-            next = dt.replace(month=dt.month + 1, day=1)
-        elif self.freq == 'weekly':
-            next = dt + datetime.timedelta(days=7-dt.weekday())
-        elif self.freq == 'daily':
-            next = dt + datetime.timedelta(days=1)
-        else:
-            raise ValueError('Invalid frequency')
-        next = self.tz.localize(next + self.offset)
-        next = next.astimezone(pytz.utc).replace(tzinfo=None)
-        await wait_until(next)
-        await self.func(args, **self.kwargs)
+        await wait_until(next_run(self.freq, self.offset, self.tz))
+        try:
+            args = self.args[:]
+            if self.context and not (args and isinstance(args[0], commands.Context)):
+                args.insert(0, await self.cog.manifest_context())
+            await self.func(*args, **self.kwargs)
+        except Exception:
+            # one failed run must not end the schedule
+            logger.exception('Chron task {} failed'.format(self.func))
         await asyncio.sleep(2)
         self.enroll()
 
@@ -97,17 +107,21 @@ class Chron(commands.Cog):
             task.enroll()
         self._init = True
 
+    async def cog_unload(self):
+        # otherwise a reload would leave the old tasks running next to the new ones (every post twice)
+        for task in self.tasks:
+            task.cancel()
+
     @commands.command()
     async def monthly_task(self, ctx):
         pass
 
-    async def list_supporters(self):
+    async def list_supporters(self, ctx=None):
         """List all supporters"""
         mesome = await self.bot.get_or_fetch_user(_mesome)
-        msg = self.channel.send('{} Listing all supporters...'.format(mesome.mention))
+        msg = await self.channel.send('{} Listing all supporters...'.format(mesome.mention))
         ctx = await self.bot.get_context(msg)
-        func = await self.bot.get_command('list_supporters')
-        await func(ctx)
+        await ctx.invoke(self.bot.get_command('list_supporters'))
 
     async def manifest_context(self, n=100):
         msg = None
