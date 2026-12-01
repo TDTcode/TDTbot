@@ -13,7 +13,6 @@ dependencies = [
     "pynacl",
     "pytz",
     "requests",
-    "tweepy[async]",
 ]
 
 [dependency-groups]

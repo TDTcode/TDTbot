@@ -10,7 +10,6 @@ from .. import param
 from ..param import PermaDict, channels
 from ..helpers import int_time, parse_message
 from ..async_helpers import admin_check, split_send
-# from ..twitter import tweet
 from ..version import usingV2
 
 

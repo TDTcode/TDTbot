@@ -12,5 +12,4 @@ dependencies:
   - pip:
     - gitpython
     - pynacl
-    - tweepy[async]
     - discord.py[voice]
