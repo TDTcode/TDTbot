@@ -247,7 +247,7 @@ class Activity(commands.Cog):
                 if i[0].top_role.name not in ['Lone Wolf'] and not i[0].bot:
                     lowers.append(i)
                 elif not i[0].bot:
-                    logger.info('Skipping', i)
+                    logger.info('Skipping %s', i)
         await split_send(ctx, output)
 
         for i in lowers:

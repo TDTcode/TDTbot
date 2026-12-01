@@ -17,8 +17,8 @@ async def _parings_perms(ctx=None, bot=None, author=None, guild=None):
             raise ValueError("Either ctx or author must be specified")
         author = ctx.author
     if guild is None:
-        guild = ctx.guild
-    logger.debug('parings_perms_check', author, getattr(author, "top_role", "NO_ROLE"))
+        guild = getattr(ctx, 'guild', None)
+    logger.debug('parings_perms_check %s %s', author, getattr(author, "top_role", "NO_ROLE"))
     try:
         if author.top_role.id in [roles.admin, roles.devoted, roles.member]:
             return True
