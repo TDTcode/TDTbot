@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  push:
+    branches: [master, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+# The bot is imported as a package (`from .botcore import ...`, pyproject.toml sets pythonpath = [".."]), so the
+# repo must be checked out into a directory *named* TDTbot, with its parent importable.  botcore is a submodule.
+# uv.lock is tracked, and tests/test_lock_consistency.py checks it against botcore's.
+env:
+  UV_LOCKED: "1"  # fail if uv.lock is out of date with pyproject.toml, rather than silently re-resolving
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]  # requires-python is >=3.11
+    defaults:
+      run:
+        working-directory: TDTbot
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: TDTbot
+          submodules: true
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: TDTbot/uv.lock
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync
+      - run: uv run pytest
+      # the bots must not depend on the server's timezone: run everything again far from UTC, with DST
+      - run: uv run pytest
+        env:
+          TZ: Pacific/Auckland

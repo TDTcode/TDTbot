@@ -26,6 +26,7 @@ dev = [
 testpaths = ["tests"]
 pythonpath = [".."]  # so that `import TDTbot` finds this checkout, not another copy on PYTHONPATH
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.uv]
 exclude-newer = "14 days"
