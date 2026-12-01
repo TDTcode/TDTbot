@@ -4,12 +4,17 @@ from discord.ext import commands  # type: ignore
 import logging
 import pytz
 from ..async_helpers import git_log
-# from ..helpers import *
+from ..helpers import localize
 from .. import param
 
 logger = logging.getLogger('discord.' + __name__)
 _tz = pytz.timezone(param.rc('timezone'))
 _day = datetime.timedelta(days=1)
+
+
+def _is_sunday(created_at):
+    """Is this time (aware, or naive meaning UTC) a Sunday in the server timezone?"""
+    return localize(created_at).astimezone(_tz).weekday() == 6
 
 
 class AAR(commands.Cog):
@@ -31,7 +36,7 @@ class AAR(commands.Cog):
         channel = self.channel if channel is None else channel
         await channel.send("Stellar's AAR:")
         await git_log(channel, self.bot.git)
-        self._last_post = datetime.datetime.utcnow()
+        self._last_post = datetime.datetime.now(datetime.UTC)
 
     @commands.command()
     async def aar(self, ctx):
@@ -54,14 +59,10 @@ class AAR(commands.Cog):
             return
         # if we posted an AAR in the last day, return
         if self._last_post is not None:
-            if datetime.datetime.utcnow() - self._last_post < _day:
+            if datetime.datetime.now(datetime.UTC) - self._last_post < _day:
                 return
-        # assign UTC timezone to message creation timestamp
-        dt = pytz.utc.localize(message.created_at)
-        # convert to server timezone
-        dt = dt.astimezone(_tz)
-        # if it is not sunday return
-        if dt.today().weekday() != 6:
+        # if it is not sunday (in the server timezone) return
+        if not _is_sunday(message.created_at):
             return
         # Now it is time to print Stellar's AAR
         await self._aar()
