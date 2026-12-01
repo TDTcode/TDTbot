@@ -33,6 +33,10 @@ async def is_stale(message, user):
     return False
 
 
+class _ParseError(ValueError):
+    """An event post that cannot be read: the message says what is wrong, for the person who wrote it"""
+
+
 def _minutes_until(when, now):
     """Whole minutes from `now` until `when` (aware, or naive meaning UTC), never negative.
     (timedelta.seconds is only the seconds part: it ignores the days, and is huge for a negative delta.)"""
@@ -87,9 +91,8 @@ class _Event(dict):
         try:
             if not day:
                 logger.warning("Can't parse day")
-                if not from_hist:
-                    self._error = "Event not registered. Unable to parse day of week"
-                raise ValueError
+                raise _ParseError("I could not find a day of the week in the When line. "
+                                  "Write it like \"Friday 7pm EST\".")
             # We only get this far if we have a valid event, so set attributes now
             self.cog = cog
             self._pending_alerts = False
@@ -115,9 +118,8 @@ class _Event(dict):
                 time = re.findall(search, time_text)
                 if not time:
                     logger.warning("Can't parse time")
-                    if not from_hist:
-                        self._error = "Event not registered. Unable to parse time"
-                    raise ValueError
+                    raise _ParseError("I could not find a time in the When line. "
+                                      "Write it like \"Friday 7pm EST\".")
                 logger.debug('Time: {}'.format(time))
                 time = time[0]
                 hour = int(time[0])
@@ -168,6 +170,8 @@ class _Event(dict):
             if not from_hist:
                 self._error = "Event not registered. Unable to parse event.\n" \
                               "Sorry, I'm not much smarter than Electro."
+                if isinstance(e, _ParseError):
+                    self._error += " ({})".format(e)  # what to fix
             return
 
     async def send_error(self, channel=None):

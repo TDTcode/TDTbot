@@ -139,12 +139,59 @@ def test_a_post_missing_a_key_is_not_registered(monkeypatch, missing):
     assert not event
 
 
-def test_a_post_whose_when_has_no_day_is_not_registered_and_the_poster_is_told(monkeypatch):
+GENERIC_ERROR = "Event not registered. Unable to parse event.\nSorry, I'm not much smarter than Electro."
+
+
+def test_a_post_whose_when_has_no_day_is_not_registered_and_the_poster_is_told_what_to_fix(monkeypatch):
+    """The specific reason used to be overwritten by the generic message; it follows it in parentheses now."""
     content = f"Who: {ROLE}\nWhat: something\nWhen: sometime\nmore text"
 
     event = parse(monkeypatch, content, JACKBOX_POSTED)
 
-    assert not event and event._error.startswith("Event not registered.")
+    assert not event
+    assert event._error == (
+        GENERIC_ERROR + ' (I could not find a day of the week in the When line. Write it like "Friday 7pm EST".)'
+    )
+
+
+def test_a_post_whose_when_has_a_day_but_no_time_is_not_registered_and_the_poster_is_told_what_to_fix(monkeypatch):
+    content = f"Who: {ROLE}\nWhat: something\nWhen: Friday\nmore text"
+
+    event = parse(monkeypatch, content, JACKBOX_POSTED)
+
+    assert not event
+    assert event._error == (
+        GENERIC_ERROR + ' (I could not find a time in the When line. Write it like "Friday 7pm EST".)'
+    )
+
+
+def test_the_reason_is_not_posted_for_events_read_from_the_history(monkeypatch):
+    """Old posts that cannot be read are skipped silently, as before."""
+    content = f"Who: {ROLE}\nWhat: something\nWhen: sometime\nmore text"
+    posted = parse(monkeypatch, content, JACKBOX_POSTED)
+    bot = types.SimpleNamespace(user="the bot", find_channel=lambda channel: "log channel")
+    cog = types.SimpleNamespace(bot=bot, channel="events")
+    message = types.SimpleNamespace(author="someone", id=1, channel="events", content=content)
+
+    from_history = events._Event(message, cog, from_hist=True)
+
+    assert posted._error and not from_history and from_history._error is None
+
+
+async def test_the_error_is_sent_to_the_channel_with_the_reason(monkeypatch):
+    content = f"Who: {ROLE}\nWhat: something\nWhen: sometime\nmore text"
+    event = parse(monkeypatch, content, JACKBOX_POSTED)
+    sent = []
+
+    class Channel:
+        async def send(self, text):
+            sent.append(text)
+            return text
+
+    event.cog.bot.find_channel = lambda channel: channel
+    await event.send_error(Channel())
+
+    assert sent == [event._error] and sent[0].endswith("Write it like \"Friday 7pm EST\".)")
 
 
 def test_the_bots_own_posts_are_ignored(monkeypatch):
