@@ -28,19 +28,25 @@ _dsec = datetime.timedelta(seconds=1)
 
 
 def time_mod(time, delta, epoch=None, tz=None):
+    """How far (aware) `time` is past the last multiple of `delta` since `epoch` (default: 2000-01-01 00:00),
+    by the wall clock of `tz` (default: the zone of `time`), so a daily delta lines up with local midnight."""
     if tz is None:
         tz = time.tzinfo
+    wall = time.astimezone(tz).replace(tzinfo=None)
     if epoch is None:
-        epoch = datetime.datetime(2000, 1, 1, tzinfo=tz)
-    return (time - epoch) % delta
+        epoch = datetime.datetime(2000, 1, 1)
+    elif epoch.tzinfo is not None:
+        epoch = epoch.astimezone(tz).replace(tzinfo=None)
+    return (wall - epoch) % delta
 
 
-def next_time(delta, epoch=None, tz=None):
+def next_time(delta, epoch=None, tz=None, now=None):
+    """The next multiple of `delta` (plus a second) in the wall clock of `tz` (default UTC), as an aware UTC time"""
     if tz is None:
         tz = pytz.utc
-    time = tz.localize(datetime.datetime.now())
-    mod = time_mod(time, delta, epoch=epoch)
-    return time.astimezone(pytz.utc).replace(tzinfo=None) + (delta - mod) + _dsec
+    now = datetime.datetime.now(tz) if now is None else now.astimezone(tz)
+    wall = now.replace(tzinfo=None) + (delta - time_mod(now, delta, epoch=epoch, tz=tz))
+    return tz.localize(wall).astimezone(pytz.utc) + _dsec
 
 
 async def send_wilds_info(member):
@@ -286,10 +292,9 @@ class Wilds(commands.Cog):
         tz = pytz.timezone(param.rc('timezone'))
         if tomorrow:
             nt = next_time(_dday, tz=tz)
-            # now = datetime.datetime.now()
             # print(nt, '|',  now, '|',  nt - now, '|', tz)
             await wait_until(nt)
-        now = datetime.datetime.now().astimezone(tz).replace(tzinfo=None)
+        now = datetime.datetime.now(tz)
         if additional:
             date = now.strftime("%B %d, %Y (%X)")
             await self.channel.send('**Bonus Bounties for {:}**'.format(date))
@@ -351,7 +356,7 @@ class Wilds(commands.Cog):
                 break
         if challenge is None:
             return False
-        dt = (datetime.datetime.utcnow() - m.created_at).total_seconds()
+        dt = (datetime.datetime.now(datetime.UTC) - m.created_at).total_seconds()
         if challenge.stale_after:
             if dt > challenge.stale_after:
                 return True
@@ -370,7 +375,7 @@ class Wilds(commands.Cog):
             if not msg:
                 await self.send_message()
                 return
-            dt = int((datetime.datetime.utcnow() - msg.created_at).total_seconds())
+            dt = int((datetime.datetime.now(datetime.UTC) - msg.created_at).total_seconds())
             dt = random.randint(self.tmin, self.tmax) - dt
             await self.send_message(dt)
             # react to stale challenges
@@ -385,7 +390,7 @@ class Wilds(commands.Cog):
         # if our challenge message is too old
         msg = await self._get_message()
         if msg:
-            dt = int((datetime.datetime.utcnow() - msg.created_at).total_seconds())
+            dt = int((datetime.datetime.now(datetime.UTC) - msg.created_at).total_seconds())
             if dt > self.tmax + 1:
                 await self.send_message()
                 return

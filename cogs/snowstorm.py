@@ -12,7 +12,7 @@ import logging
 
 logger = logging.getLogger("discord." + __name__)
 
-_init_time = datetime.datetime.utcnow()
+_init_time = datetime.datetime.now(datetime.UTC)
 _month = _init_time.month
 _year = _init_time.year
 _year = (_year - 1, _year) if _month < 7 else (_year, _year + 1)
@@ -129,7 +129,7 @@ class Snowstorm(commands.Cog):
         self._init = False
         self._active_message_id = None
         self._awaiting = None
-        self._last = datetime.datetime.now()
+        self._last = datetime.datetime.now(datetime.UTC)
         self._game_on = _game_on
         self._role = None
         self._channel = None
@@ -337,7 +337,7 @@ class Snowstorm(commands.Cog):
             logger.info('Finish TrickOrTreat.finish_count (too few votes)')
             self._awaiting = None
             return self.count_later(dt=set_timer, mid=mid)
-        self._last = datetime.datetime.now()
+        self._last = datetime.datetime.now(datetime.UTC)
         ntrick -= 1
         ntreat -= 1
         results = ' {:} x {:} vs {:} x {:}'
@@ -409,7 +409,7 @@ class Snowstorm(commands.Cog):
             else:
                 self.count_later(dt=True, mid=self.message_id)
         if not self.message_id:
-            if datetime.datetime.now() - self._last > datetime.timedelta(minutes=15):
+            if datetime.datetime.now(datetime.UTC) - self._last > datetime.timedelta(minutes=15):
                 await self.send_message(dt=True)
                 return
         if not self._awaiting:
