@@ -7,7 +7,7 @@ from TDTbot.botcore import testing
 EXPECTED_COGS = {
     "AAR", "Activity", "AdminTools", "AutoMod", "Chron", "Content", "Debugging", "DirectMessages", "Events",
     "FashionContest", "GitTools", "LFG", "Lore", "MainCommands", "MessageParse", "Privacy", "Roast", "SpamFilter",
-    "Supporters", "TrickOrTreat", "VoteListener", "Welcome",
+    "Snowball", "Supporters", "TrickOrTreat", "VoteListener", "Welcome",
 }
 
 

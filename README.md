@@ -41,3 +41,15 @@ Intructions for initiation:
 - Create a message in `#manual_page` and copy the channel ID to `messages.trick_or_treat` in `param.py`
 - Make sure `_game_on` is set to `"auto"` or `True` in `cogs/trick_or_treat.py`
 - Create a role named "SPOOKY" (or change the `_role` variable in `cogs/trick_or_treat.py`)
+
+### Snowball
+A winter game that runs in December: every so often the bot calls a volley and players throw a snowball at
+someone, or take cover, through private (ephemeral) menus. The most targeted player is Snowballed; if they took
+cover, one of the players who threw at them is hit instead.
+
+Instructions for initiation:
+- Create a channel named "winter_wonderland" (or change the `_channel` variable in `cogs/snowball.py`)
+- Create roles named "Snowballer" and "Snowballed" (or change `_role` / `_hit_role`); the bot needs Manage Roles
+  and its top role must be above both
+- Make sure `_game_on` is set to `"auto"` or `True` in `cogs/snowball.py`. The bot posts its own Join/Leave message.
+- Admin commands: `snow_volley` (call a volley now), `snow_end` (finish the game); `snow_rankings` for everyone
