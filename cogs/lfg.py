@@ -43,10 +43,11 @@ class _ActivityFile(IntPermaDict):
     def _get_role_id(self, role):
         if isinstance(role, int):
             return role
-        out = find_role(self.cog.bot.tdt, role)
+        guild = self.cog.bot.tdt()
+        out = find_role(guild, role)
         if out is None:
-            out = find_role(self.cog.bot.tdt, "d2 " + role)
-        return out
+            out = find_role(guild, "d2 " + role)
+        return None if out is None else out.id  # the role id, like the ids the rows store
 
     def _row_to_role_ids(self, row):
         return filter(None, [self._get_role_id(r) for r in row[2:]])
@@ -72,7 +73,7 @@ class _ActivityFile(IntPermaDict):
         for d in data:
             for role in self._row_to_role_ids(d):
                 tot += 1
-                _roles[role.id] = _roles.get(role, 0) + 1
+                _roles[role] = _roles.get(role, 0) + 1
         return tot, _roles
 
 
@@ -89,12 +90,20 @@ class LFG(commands.Cog):
         self._debug = debug
         self._cached_search = None
 
+    @staticmethod
+    def _reaction_emoji(role_id, guild):
+        """What to react with for a role: the unicode emoji, or the guild's custom emoji (None if the guild lacks it)"""
+        emoji = _role2emoji[role_id]
+        if isinstance(emoji, int):  # the id of a custom emoji
+            return discord.utils.get(guild.emojis, id=emoji)
+        return emoji
+
     def _get_emoji(self, role, guild):
-        emoji = _role2emoji.get(role, role)
-        try:
-            return [e for e in guild.emojis if e.name == emoji][0]
-        except IndexError:
+        """The emoji for a role as text for a message ('' if there is none)"""
+        if role not in _role2emoji:
             return ''
+        emoji = self._reaction_emoji(role, guild)
+        return '' if emoji is None else str(emoji)
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -115,19 +124,20 @@ class LFG(commands.Cog):
     async def on_message(self, message):
         """Parse messages for new lfg post"""
         # if not lfg channel
-        if message.channel.id in self.channels:
+        if message.channel.id not in self.channels:
             return
         roles_tagged = []
         for role in message.role_mentions:
+            if role.id not in _role2emoji:
+                continue
+            roles_tagged.append(role.id)
+            emoji = self._reaction_emoji(role.id, message.guild)
+            if emoji is None:
+                continue
             try:
-                emoji = _role2emoji[role.id]
-                emoji = [e for e in message.guild.emojis if e.name == emoji][0]
                 await message.add_reaction(emoji)
-                roles_tagged.append(role.id)
-            except KeyError:
-                pass
-            except IndexError:
-                pass
+            except discord.HTTPException as e:  # the post may be gone, or we may lack permission
+                logger.info('Could not react to lfg post {}: {}'.format(message.id, e))
         if roles_tagged:
             self.data.update_pings(message, roles_tagged)
 
@@ -147,7 +157,7 @@ class LFG(commands.Cog):
             member = ctx.author
         tot, data = self.data.member_summary(member.id)
         out = 'Total: {}; '.format(tot)
-        out += ', '.join(['{} :{}:'.format(value, self._get_emoji(role, ctx.guild)) for
+        out += ', '.join(['{} {}'.format(value, self._get_emoji(role, ctx.guild)) for
                           role, value in data.items()])
         await ctx.send(out)
 
