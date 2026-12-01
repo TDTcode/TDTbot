@@ -62,9 +62,12 @@ class Debugging(commands.Cog):
         """Reloads all cogs that were added as extensions"""
         if option == 'pull':
             git_manage.update()
-        msg = 'Reloading ' + ', '.join([i.split('.')[-1] for i in self.bot.extensions])
-        for i in self.bot.extensions:
-            self.bot.reload_extension(i)
+        extensions = list(self.bot.extensions)
+        msg = 'Reloading ' + ', '.join([i.split('.')[-1] for i in extensions])
+        for i in extensions:
+            result = self.bot.reload_extension(i)
+            if usingV2:  # discord.py 2: a coroutine that does nothing unless awaited
+                await result
         await ctx.send(msg.rstrip(', '))
 
     @commands.command()
@@ -84,9 +87,12 @@ class Debugging(commands.Cog):
             await ctx.send("Param is empty.")
 
     @commands.command()
-    async def reload_extension(self, name):
+    async def reload_extension(self, ctx, name):
         """<name> - Reloads an extension"""
-        self.bot.reload_extension(name)
+        result = self.bot.reload_extension(name)
+        if usingV2:
+            await result
+        await ctx.send('Reloaded ' + name)
 
     @commands.command()
     async def id_this(self, ctx):
