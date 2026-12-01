@@ -1,8 +1,8 @@
-import discord  # type: ignore # noqa: F401
+import asyncio
+import discord  # type: ignore
 from discord.ext import commands  # type: ignore
 import os
 import logging
-import time
 from typing import Union
 from ..botcore.cogs.admin_tools import AdminTools as _CoreAdminTools
 from ..botcore.storage import PermaDict
@@ -19,6 +19,7 @@ class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
     def __init__(self, bot):
         super().__init__(bot)
         self.stickies = PermaDict(_dbm)
+        self._sticky_lock = asyncio.Lock()
 
     @commands.command()
     async def clear_rxn(self, ctx, emote: str, msg_id: int = None,
@@ -36,9 +37,10 @@ class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
         except ValueError:
             pass
         if isinstance(channel, int):
-            channel = self.bot.find_channel(channel)
+            channel_id = channel
+            channel = self.bot.find_channel(channel_id)
             if channel is None:
-                channel = await self.bot.fetch_channel(channel)
+                channel = await self.bot.fetch_channel(channel_id)
         if channel is None:
             channel = ctx.channel
         msg = None
@@ -65,12 +67,12 @@ class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
         self.stickies[msg.channel.id] = self.stickies.get(msg.channel.id, []) + [msg.id]
 
     def _rm_sticky(self, message_id, channel_id):
-        try:
-            self.stickies[channel_id].pop(message_id)
-        except IndexError:
-            pass
-        if not self.stickies[channel_id]:
-            self.stickies.delete(channel_id)
+        # the dbm file hands out copies: change the list and store it again
+        ids = [i for i in self.stickies.get(channel_id, []) if i != message_id]
+        if ids:
+            self.stickies[channel_id] = ids
+        elif channel_id in self.stickies:
+            del self.stickies[channel_id]
 
     @commands.command()
     async def sticky(self, ctx, message, channel: discord.TextChannel = None,
@@ -84,37 +86,47 @@ class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
     @commands.command(aliases=['wd40'])
     async def unsticky(self, ctx, message: discord.Message = None):
         """<message> - Remove a sticky message"""
-        if message is None:
-            ref = ctx.message.reference
-            self._remove_sticky(ref.message_id, ref.channel_id)
-        else:
-            self._remove_sticky(message.id, message.channel.id)
+        if message is not None:
+            self._rm_sticky(message.id, message.channel.id)
+            return
+        ref = ctx.message.reference
+        if ref is None:
+            await ctx.send("Reply to the sticky message, or give its id or link.")
+            return
+        self._rm_sticky(ref.message_id, ref.channel_id)
+
+    def _is_command(self, message):
+        prefixes = self.bot.command_prefix
+        if isinstance(prefixes, str):
+            prefixes = [prefixes]
+        return message.content.startswith(tuple(prefixes))
 
     @commands.Cog.listener()
     async def on_message(self, message):
-        sleep = False
-        if message.author == self.bot.user:
-            sleep = True
-        else:
-            try:
-                if message.content.startswith(self.bot.command_prefix):
-                    sleep = True
-            except TypeError:
-                for prefix in self.bot.command_prefix:
-                    if message.content.startswith(prefix):
-                        sleep = True
-                        break
-        if sleep:
-            time.sleep(1)
-        if message.channel.id in self.stickies:
-            if message.id in self.stickies[message.channel.id]:
-                return
-            for mid in self.stickies[message.channel.id]:
-                msg = await message.channel.fetch_message(mid)
-                msg = await message.channel.send(msg.content, reference=msg.reference,
-                                                 mention_author=False)
-                self._rm_sticky(msg.id, msg.channel.id)
-                self._add_sticky(msg)
+        """Keep the sticky messages of a channel at the bottom, by posting them again"""
+        channel = message.channel
+        if channel.id not in self.stickies:
+            return
+        if message.author == self.bot.user or self._is_command(message):
+            # let the command (or this bot's own reply) finish, so the sticky ends up below it
+            await asyncio.sleep(1)
+        async with self._sticky_lock:  # one repost at a time, or two quick messages would both repost
+            ids = list(self.stickies.get(channel.id, []))
+            if message.id in ids:
+                return  # that is a sticky message itself
+            for mid in ids:
+                try:
+                    old = await channel.fetch_message(mid)
+                except discord.NotFound:
+                    self._rm_sticky(mid, channel.id)
+                    continue
+                new = await channel.send(old.content, reference=old.reference, mention_author=False)
+                self._rm_sticky(mid, channel.id)
+                self._add_sticky(new)
+                try:
+                    await old.delete()
+                except discord.HTTPException:
+                    logger.info('Could not delete the old copy of sticky message {}'.format(mid))
 
 
 async def setup(bot):
