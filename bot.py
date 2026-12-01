@@ -278,9 +278,10 @@ class MainBot(commands.Bot):
         raise RuntimeError("No tdt guild found")
 
     def restart_time(self):
-        t = self.startup
+        t = helpers.localize(self.startup)
         try:
-            t = max(t, pytz.utc.localize(self.reissue.message.created_at))
+            # created_at is already timezone-aware in discord.py 2 (pytz's localize() raises on that)
+            t = max(t, helpers.localize(self.reissue.message.created_at))
         except AttributeError:
             pass
         return t

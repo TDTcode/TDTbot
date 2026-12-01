@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import types
 
 import pytest
@@ -288,3 +289,13 @@ async def test_get_or_fetch_user_returns_the_user_it_fetched(bot):
     bot.fetch_user = fake_fetch_user
 
     assert await bot.get_or_fetch_user(42) is user
+
+
+def test_restart_time_accepts_timezone_aware_message_timestamps(bot):
+    """Regression: pytz.utc.localize() raises ValueError on discord.py 2's aware created_at."""
+    later = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=30)
+    bot.reissue = types.SimpleNamespace(message=types.SimpleNamespace(created_at=later))
+    assert bot.restart_time() == later
+
+    bot.reissue = None
+    assert bot.restart_time() is not None
