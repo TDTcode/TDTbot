@@ -20,15 +20,14 @@ from ..helpers import find_role, second, day, localize
 from ..config import UserConfig
 from ..async_helpers import split_send, sleep, admin_check, wait_until
 import logging
+logger = logging.getLogger("discord." + __name__)
 try:
     import ephem
     moon = ephem.Moon()
 except ImportError:
     moon = None
-    print("ephem not installed, moon phase will not be available")
+    logger.warning("ephem not installed, moon phase will not be available")
 
-
-logger = logging.getLogger("discord." + __name__)
 _utc = pytz.utc
 year = "{:04d}".format(datetime.datetime.now(_utc).year)
 iyear = int(year)
@@ -442,7 +441,7 @@ class TrickOrTreat(commands.Cog):
                 moon.compute()
                 phase = moon.phase * 0.01
             else:
-                print("No moon phase data")
+                logger.info("No moon phase data")
             trickers = [await self._member(u) for u in trickers]
             treaters = [await self._member(u) for u in treaters]
             msg = "{:}The light of the moon brings forth a treat for the tricksters, and a trick for the treaters.{:}"
@@ -556,7 +555,6 @@ class TrickOrTreat(commands.Cog):
         data = {m: self.get_score(m) for m in role.members}
         users = sorted(data.keys(), key=lambda u: (data[u], u.display_name), reverse=True)
         summary = ['{0.display_name} : {1}'.format(u, data[u]) for u in users]
-        print(role, data, role.members, self.channel.guild)
         channel = self.channel if self.game_on else ctx
         await split_send(channel, summary, style='```')
 

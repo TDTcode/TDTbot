@@ -35,9 +35,7 @@ class Listener:
                     if i.startswith(kind):
                         return True
                 except AttributeError as e:
-                    print(e)
-                    print(kind)
-                    print(data)
+                    logger.warning(f'voting_message: {e} (kind {kind!r})')
         if 'text_only' in self.kinds:
             return True
         return False

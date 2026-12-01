@@ -67,8 +67,6 @@ class Lore(commands.Cog):
                 num = num.upper().strip()
                 tmp = [i for i in cards if i['number'].strip() == num]
                 cards = tmp if tmp else cards
-            print(title, "|", num)
-            print([(i['title'], i['number']) for i in lores])
             try:
                 return await ctx.send(format_card(random.choice(cards)))
             except IndexError:

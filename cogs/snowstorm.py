@@ -378,7 +378,6 @@ class Snowstorm(commands.Cog):
         fmt = "{0.display_name} : {1:d}{2:+d} => {3:d} (current)"
         summary = [fmt.format(u, *self.apply_delta(u, deltas[u]))
                    for u in users if deltas[u]]
-        print("summary", summary)
         await self.channel.send(txt)
         await split_send(self.channel, summary, style='```')
         self._set_msg_id(0)
@@ -448,7 +447,6 @@ class Snowstorm(commands.Cog):
         data = {m: self.get_score(m) for m in role.members}
         users = sorted(data.keys(), key=lambda u: (data[u], u.display_name), reverse=True)
         summary = ['{0.display_name} : {1}'.format(u, data[u]) for u in users]
-        print(role, data, role.members, self.channel.guild)
         channel = self.channel if self._game_on else ctx
         await split_send(channel, summary, style='```')
 

@@ -65,8 +65,6 @@ class _Event(dict):
         for key in keys:
             if key not in out:
                 logger.warning('Missing key "{:}"'.format(key))
-                print(out)
-                print(lines)
                 return
         out['name'] = lines[0] if len(lines) > 4 else out['what']
         # text saying how to enroll in event
@@ -232,8 +230,7 @@ class _Event(dict):
                 if msg.edited_at > msg.created_at + 10 * minute:
                     t = localize(msg.created_at + 1 * day)
                     # and the event post/message is more than a day older then reboot
-                    print(localize(self.cog.bot.restart_time()))
-                    print(localize(t))
+                    logger.debug(f'restart time {self.cog.bot.restart_time()}, event post + 1 day {t}')
                     if localize(self.cog.bot.restart_time()) > localize(t):
                         # exit and don't post log
                         return
@@ -278,15 +275,8 @@ class _Event(dict):
 
     async def search(self, phrases):
         """Does this event contain one of the given phases"""
-        print('search')
-        print(phrases)
         content = (await self.content()).lower()
-        print(content)
-        for i in phrases:
-            if i.lower() in content:
-                print(i, content)
-                return True
-        return False
+        return any(i.lower() in content for i in phrases)
 
     async def alert(self, dt_min=None, channel=None, eta=None, wait=True, prefix=None):
         """Schedule/send event alerts mentioning all attendees.

@@ -265,15 +265,11 @@ class DirectMessages(commands.Cog):
         # if bot
         if payload.user_id == self.bot.user.id:
             return
-        if payload.user_id == users.stellar:
-            print(payload)
         # if message is from a DM
         if payload.message_id in self:
             data = await parse_payload(payload, self.bot, "guid", "member")
             member, guild = data["member"], data["guild"]
             emoji = payload.emoji.name.lower()
-            print(payload.emoji, payload.emoji.name)
-            print(payload)
             # if reaction is a kick
             if "foot" in emoji or "shoe" in emoji or "chancla" in emoji or emoji in ["👟", "🦶", "👞"]:
                 # if emoji poster is admin or devoted

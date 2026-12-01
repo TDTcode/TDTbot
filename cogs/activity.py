@@ -144,7 +144,7 @@ class Activity(commands.Cog):
                         data[key] = old_af
                         logger.debug('old af: {}'.format(member))
                 except TypeError:
-                    print("no member join date", member)
+                    logger.debug(f"no member join date: {member}")
                     data[key] = old_af
                     logger.debug('old af: {}'.format(member))
         if save is None and self._cached_search is None:
@@ -321,7 +321,6 @@ class Activity(commands.Cog):
         if self._cached_search.get('use_ids'):
             member = member.id
         value = self._cached_search[member]
-        print(member, value)
         msg = ' '.join([str(i) for i in [name, value]])
         await ctx.send(msg)
 
