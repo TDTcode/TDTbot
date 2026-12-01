@@ -128,7 +128,7 @@ class Content(commands.Cog):
             # if twitch url is streaming
             if i == twitch_url():
                 if ttv_streaming(i):
-                    now = datetime.datetime.utcnow()
+                    now = datetime.datetime.now(datetime.UTC)
                     if self._ttv_cooldown is not None:
                         if self._ttv_cooldown > now:
                             continue

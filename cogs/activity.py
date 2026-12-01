@@ -109,7 +109,7 @@ class Activity(commands.Cog):
         data = dict()
         # get all channels with a history attribute
         channels = [i for i in guild.channels if hasattr(i, "history")]
-        oldest = datetime.datetime.utcnow()  # store the oldest time parsed
+        oldest = datetime.datetime.now(datetime.UTC)  # store the oldest time parsed
         old_af = _epoch  # just some really old date
         for channel in channels:
             try:

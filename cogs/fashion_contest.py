@@ -28,7 +28,7 @@ class _Entry:
         self.key = ':'.join([str(i) for i in [message_id, author_id]])
         self.cog = cog
         self._message = None
-        self._retrieved = datetime.datetime.utcfromtimestamp(0)
+        self._retrieved = datetime.datetime.fromtimestamp(0, datetime.UTC)
 
     def __repr__(self):
         return '{} {}'.format(str(type(self)), self.key)
@@ -39,13 +39,13 @@ class _Entry:
     async def message(self, dt_max=2.0):
         """Fetch and return the message associated with this event"""
         if self._message is None:
-            self._retrieved = datetime.datetime.utcnow()
+            self._retrieved = datetime.datetime.now(datetime.UTC)
             try:
                 self._message = await self.cog.channel.fetch_message(self.id)
             except discord.HTTPException:
                 return None
-        elif (datetime.datetime.utcnow() - self._retrieved).total_seconds() > dt_max:
-            self._retrieved = datetime.datetime.utcnow()
+        elif (datetime.datetime.now(datetime.UTC) - self._retrieved).total_seconds() > dt_max:
+            self._retrieved = datetime.datetime.now(datetime.UTC)
             try:
                 self._message = await self.cog.channel.fetch_message(self.id)
             except discord.HTTPException:
