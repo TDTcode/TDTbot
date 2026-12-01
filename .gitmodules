@@ -1,0 +1,3 @@
+[submodule "botcore"]
+	path = botcore
+	url = git@github.com:TDTcode/botcore.git
