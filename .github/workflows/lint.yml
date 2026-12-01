@@ -23,5 +23,3 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       # the version requirement (>=0.17.2) is in the shared settings, so a too-old ruff fails loudly
       - run: uvx ruff check .
-      # TODO: enable once TDTbot has had its one-time `ruff format` commit (38 of 42 files would change today)
-      # - run: uvx ruff format --check .
