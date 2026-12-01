@@ -91,17 +91,17 @@ class Participant:
             return self.config.set_if_not_set(self._stat_base + item, 1)
         if item in _items:
             return self.config.set_if_not_set(self._item_base + item.replace(' ', '_'), 0)
-        KeyError("Invalid key: {:}".format(item))
+        raise KeyError("Invalid key: {:}".format(item))
 
     def __setitem__(self, key, value):
         if value < 0:
             raise ValueError("Stat values cannot be less than zero.")
         if key in self.stat_names:
             self.config[self._stat_base + key] = value
-        if key in _items:
+        elif key in _items:
             self.config[self._item_base + key.replace(' ', '_')] = value
         else:
-            KeyError("Invalid key: {:}".format(key))
+            raise KeyError("Invalid key: {:}".format(key))
 
     def stats(self):
         return {i: self[i] for i in self.stat_names}
