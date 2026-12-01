@@ -20,6 +20,7 @@ Instructions for initiation:
 import asyncio
 import datetime
 import logging
+import os
 import random
 import time
 import zoneinfo
@@ -37,20 +38,39 @@ from ..helpers import find_role
 
 logger = logging.getLogger("discord." + __name__)
 
+
+def _env(name, default):
+    """Whole number of seconds from the environment variable SNOWBALL_<name> (default if unset or invalid)"""
+    value = os.environ.get("SNOWBALL_" + name)
+    if value is None:
+        return default
+    try:
+        seconds = int(value)
+    except ValueError:
+        seconds = 0
+    if seconds < 1:
+        logger.warning("Ignoring SNOWBALL_%s=%r (want a whole number of seconds, at least 1)", name, value)
+        return default
+    logger.info("SNOWBALL_%s=%s overrides the default of %s", name, seconds, default)
+    return seconds
+
+
 # main settings:
 _channel = "winter_wonderland"  # game channel name or id
 _game_on = "auto"               # flag to run game, "auto" to run during _game_month
 _game_month = 12                # month (in param.rc('timezone')) the "auto" game runs in
 _role = "Snowballer"            # role name or id for game participation
 _hit_role = "Snowballed"        # role name or id for players that were hit
-# secondary settings
-_tmin, _tmax = 5 * 60, 15 * 60  # min/max time between volleys (seconds)
-_window = 3 * 60                # time players have to respond to a volley
-_reflect_window = 60            # time a player who took cover has to pick who gets hit
-_hit_time = 20 * 60             # how long a hit player stays Snowballed
+# secondary settings (seconds); each can be overridden for testing with the environment variable SNOWBALL_<NAME>,
+# e.g. SNOWBALL_WINDOW=30 (names: TMIN, TMAX, WINDOW, REFLECT_WINDOW, HIT_TIME, IDLE)
+_tmin, _tmax = _env("TMIN", 5 * 60), _env("TMAX", 15 * 60)  # min/max time between volleys
+_tmin = min(_tmin, _tmax)  # (so SNOWBALL_TMAX alone can shorten the wait)
+_window = _env("WINDOW", 3 * 60)                # time players have to respond to a volley
+_reflect_window = _env("REFLECT_WINDOW", 60)    # time a player who took cover has to pick who gets hit
+_hit_time = _env("HIT_TIME", 20 * 60)           # how long a hit player stays Snowballed
 _n_targets = 3                  # number of random targets offered to each player
 _reflect_all = False            # True: everybody who threw at a player in cover is hit (not just one)
-_idle = 5 * 60                  # recheck interval while the game is off or not set up
+_idle = _env("IDLE", 5 * 60)    # recheck interval while the game is off or not set up
 _snowball = "❄️"
 _cover = "🛡️"
 _target = "⛄"

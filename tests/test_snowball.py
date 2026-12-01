@@ -206,3 +206,16 @@ async def test_landing_with_no_throws_hits_nobody(game):
     cog, channel = game
     await cog._land(sb.Volley(deadline=0, choices={1: (COVER, None)}), *cog.args)
     assert cog.hits == [] and "Nobody threw" in channel.send.call_args.args[0]
+
+
+def test_timings_can_be_overridden_from_the_environment(monkeypatch):
+    monkeypatch.setenv("SNOWBALL_WINDOW", "30")
+    assert sb._env("WINDOW", 180) == 30
+    assert sb._env("HIT_TIME", 1200) == 1200  # unset: the default
+
+
+@pytest.mark.parametrize("bad", ["", "abc", "0", "-5", "1.5"])
+def test_bad_environment_values_fall_back_to_the_default(bad, monkeypatch, caplog):
+    monkeypatch.setenv("SNOWBALL_WINDOW", bad)
+    assert sb._env("WINDOW", 180) == 180
+    assert "SNOWBALL_WINDOW" in caplog.text

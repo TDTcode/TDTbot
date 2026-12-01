@@ -53,3 +53,6 @@ Instructions for initiation:
   and its top role must be above both
 - Make sure `_game_on` is set to `"auto"` or `True` in `cogs/snowball.py`. The bot posts its own Join/Leave message.
 - Admin commands: `snow_volley` (call a volley now), `snow_end` (finish the game); `snow_rankings` for everyone
+- To test with short timings, set environment variables in seconds (`SNOWBALL_TMIN`, `SNOWBALL_TMAX`,
+  `SNOWBALL_WINDOW`, `SNOWBALL_REFLECT_WINDOW`, `SNOWBALL_HIT_TIME`, `SNOWBALL_IDLE`), e.g.
+  `SNOWBALL_WINDOW=30 SNOWBALL_TMAX=60 python3 -m TDTbot`. Invalid values are logged and ignored.
