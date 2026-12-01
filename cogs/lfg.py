@@ -28,20 +28,17 @@ class _ActivityFile(IntPermaDict):
         super().__init__(fn)
 
     def _clear_old(self, key):
-        old = (datetime.datetime.utcnow() - _tmax).timestamp()
+        old = (datetime.datetime.now(datetime.UTC) - _tmax).timestamp()
         if key in self:
-            pops = [i for i in self[key] if i[1] < old]
-            for p in pops:
-                self[key].pop(p)
+            keep = [i for i in self[key] if i[1] >= old]
+            if len(keep) != len(self[key]):
+                self[key] = keep  # the dbm file hands out copies: store the list again
 
     def update_pings(self, msg, _roles):
         user_id = msg.author.id
         self._clear_old(user_id)
         entry = [msg.id, msg.created_at.timestamp()] + _roles
-        if user_id in self:
-            self[user_id].append(entry)
-        else:
-            self[user_id] = [entry]
+        self[user_id] = self.get(user_id, []) + [entry]
 
     def _get_role_id(self, role):
         if isinstance(role, int):
@@ -56,10 +53,8 @@ class _ActivityFile(IntPermaDict):
 
     def _fmt_row(self, row):
         msg = row[0]
-        # assign UTC timezone
-        dt = pytz.utc.localize(datetime.datetime.fromtimestamp(row[1]))
-        # convert to server timezone
-        dt = dt.astimezone(_tz)
+        # a unix timestamp is UTC; convert to server timezone
+        dt = datetime.datetime.fromtimestamp(row[1], tz=pytz.utc).astimezone(_tz)
         _roles = [r for r in self._row_to_role_ids(row) if r in _role2emoji]
         _roles = ' '.join([':{}:'.format(_role2emoji[r]) for r in _roles])
         return _roles + ' {}; message ID: {}'.format(dt, msg)
