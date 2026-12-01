@@ -124,12 +124,14 @@ class DirectMessages(commands.Cog):
             users = [user]
         out = []
         config = self._get_config()
-        for user in users:
-            if user.id in config['ignore']:
-                out.append("{} already in ignore list".format(user))
+        ignored = list(config['ignore'])
+        for target in users:
+            if target.id in ignored:
+                out.append("{} already in ignore list".format(target))
                 continue
-            config['ignore'].append(user.id)
-            out.append("Added {} to ignore list".format(user))
+            ignored.append(target.id)
+            out.append("Added {} to ignore list".format(target))
+        config['ignore'] = ignored  # assigning is what saves it
         await split_send(ctx, out)
 
     @commands.command()
@@ -148,19 +150,21 @@ class DirectMessages(commands.Cog):
             users = [user]
         out = []
         config = self._get_config()
-        for user in users:
-            try:
-                config['ignore'].remove(user.id)
-                out.append("Removed {} from ignore list".format(user))
-            except KeyError:
-                out.append("{} not in ignore list".format(user))
+        ignored = list(config['ignore'])
+        for target in users:
+            if target.id in ignored:
+                ignored.remove(target.id)
+                out.append("Removed {} from ignore list".format(target))
+            else:
+                out.append("{} not in ignore list".format(target))
+        config['ignore'] = ignored  # assigning is what saves it
         await split_send(ctx, out)
 
     @commands.command()
     async def dm_ignore_list(self, ctx):
         """Prints the list of ignored users"""
         config = self._get_config()
-        users = [self.bot.get_user(i) for i in config['ignore']]
+        users = [await self.bot.get_or_fetch_user(i, fallback=True) for i in config['ignore']]
         lines = ["{}".format(i) for i in users]
         await split_send(ctx, lines, style='```')
 
@@ -249,6 +253,11 @@ class DirectMessages(commands.Cog):
                                 await message.add_reaction(emoji)
                                 await asyncio.sleep(.1)
 
+    @staticmethod
+    def _bot_reacted(message, emoji):
+        """True if this bot has already put `emoji` on the message"""
+        return any(rxn.me and emotes_equal(emoji, rxn.emoji) for rxn in message.reactions)
+
     @commands.Cog.listener()
     async def on_raw_reaction_add(self, payload):
         """Handle emoji reactions to DMs"""
@@ -280,10 +289,8 @@ class DirectMessages(commands.Cog):
             if payload.emoji.id == param.emojis.tdt_bruh:
                 message = await self.channel.fetch_message(payload.message_id)
                 # if bot already reacted/replyed, return
-                for rxn in message.reactions:
-                    if emotes_equal('✅', rxn.emoji):
-                        if self.bot.user in ():
-                            return
+                if self._bot_reacted(message, '✅'):
+                    return
                 cid = self[payload.message_id]
                 channel = self.bot.get_channel(cid)
                 if not channel:
@@ -294,10 +301,8 @@ class DirectMessages(commands.Cog):
             if emotes_equal('🌶️', payload.emoji):
                 message = await self.channel.fetch_message(payload.message_id)
                 # if bot already reacted/replyed, return
-                for rxn in message.reactions:
-                    if emotes_equal('🔥', rxn.emoji):
-                        if self.bot.user in ():
-                            return
+                if self._bot_reacted(message, '🔥'):
+                    return
                 cid = self[payload.message_id]
                 channel = self.bot.get_channel(cid)
                 if not channel:
