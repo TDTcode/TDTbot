@@ -5,7 +5,7 @@ description = "A Discord bot for The Dream Team clan"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "discord.py[voice]",
+    "discord.py[voice]>=2.4",
     "ephem",
     "gitpython",
     "humanize",
@@ -24,6 +24,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = [".."]  # so that `import TDTbot` finds this checkout, not another copy on PYTHONPATH
 asyncio_mode = "auto"
 
 [tool.uv]

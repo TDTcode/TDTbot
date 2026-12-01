@@ -136,7 +136,7 @@ else
 
     runuser -u "$service_user" -- env \
         GIT_SSH_COMMAND="ssh -i $ssh_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
-        git clone "$repo_url_for_clone" "$checkout_dir"
+        git clone --recurse-submodules "$repo_url_for_clone" "$checkout_dir"
 fi
 
 # Reuse an existing virtual environment; otherwise let uv select an available

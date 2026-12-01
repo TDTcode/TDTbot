@@ -4,9 +4,9 @@ import os
 import logging
 import time
 from typing import Union
-from ..param import PermaDict
-from ..helpers import emotes_equal, find_channel
-from ..async_helpers import admin_check
+from ..botcore.cogs.admin_tools import AdminTools as _CoreAdminTools
+from ..botcore.storage import PermaDict
+from ..helpers import emotes_equal
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -14,15 +14,11 @@ _dbm = os.path.split(os.path.split(os.path.realpath(__file__))[0])[0]
 _dbm = os.path.join(_dbm, 'config', 'admin_tools_sticky.dbm')
 
 
-class AdminTools(commands.Cog):
-    """Cog designed for debugging the bot"""
+class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
+    """The shared admin commands (reboot, speak), plus clear_rxn and sticky messages"""
     def __init__(self, bot):
-        self.bot = bot
+        super().__init__(bot)
         self.stickies = PermaDict(_dbm)
-
-    async def cog_check(self, ctx):
-        """Don't allow everyone to access this cog"""
-        return await admin_check(ctx)
 
     @commands.command()
     async def clear_rxn(self, ctx, emote: str, msg_id: int = None,
@@ -64,32 +60,6 @@ class AdminTools(commands.Cog):
         rxns = [rxn for rxn in msg.reactions if emotes_equal(emote, rxn.emoji)]
         if rxns:
             await rxns[0].clear()
-
-    @commands.command()
-    async def reboot(self, ctx):
-        """Reboots this bot"""
-        await ctx.send("Ok. I will reboot now.")
-        logger.info('\nRebooting\n\n\n\n')
-        self.bot.reissue = ctx
-        # This exits the bot loop, allowing __main__ loop to take over
-        await self.bot.loop.run_until_complete(await self.bot.close())
-
-    @commands.command()
-    async def speak(self, ctx, message, channel: discord.TextChannel = None, guild: str = None):
-        """Speak as the bot"""
-        if guild is None:
-            guild = ctx.guild
-        else:
-            try:
-                guild = [i for i in self.bot.guilds if i.name == guild][0]
-            except IndexError:
-                ctx.send('ERROR: server "{0}" not found.'.format(guild))
-                return
-        if channel:
-            channel = find_channel(guild, channel)
-        else:
-            channel = ctx.channel
-        await channel.send(message)
 
     def _add_sticky(self, msg):
         self.stickies[msg.channel.id] = self.stickies.get(msg.channel.id, []) + [msg.id]

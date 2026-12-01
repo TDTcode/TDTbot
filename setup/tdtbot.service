@@ -9,6 +9,8 @@ User=discordbot
 WorkingDirectory=/srv/discord-bot
 ExecStart=/srv/discord-bot/.venv/bin/python -m TDTbot
 Restart=on-failure
+# exit code 2: no Discord token is configured; restarting cannot fix that
+RestartPreventExitStatus=2
 RestartSec=10
 
 NoNewPrivileges=true

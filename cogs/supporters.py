@@ -5,6 +5,7 @@ import logging
 import pytz
 from typing import Union
 from .. import param
+from ..botcore.storage import IntPermaDict
 from ..helpers import int_time, find_role, seconds_to_datetime, emotes_equal
 from ..async_helpers import admin_check, split_send
 
@@ -49,7 +50,7 @@ class Supporters(commands.Cog):
     """Store and list supporters"""
     def __init__(self, bot):
         self.bot = bot
-        self.data = param.IntPermaDict(supporters_fn)
+        self.data = IntPermaDict(supporters_fn)
         self._trainings = []
         self._bounty_board = None
 

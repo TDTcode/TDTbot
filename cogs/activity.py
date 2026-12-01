@@ -6,6 +6,7 @@ import logging
 import pickle
 import os
 from .. import param
+from ..botcore.storage import IntPermaDict
 from ..helpers import epoch, int_time, find_role, localize
 from ..async_helpers import admin_check, split_send
 from .supporters import supporters_fn
@@ -20,7 +21,7 @@ _dbm = os.path.join(_dbm, 'config', 'activity.dbm')
 _epoch = epoch
 
 
-class _ActivityFile(param.IntPermaDict):
+class _ActivityFile(IntPermaDict):
     def update_activity(self, user_id, in_time=None):
         now = int_time(in_time=in_time)
         if user_id in self:
@@ -202,7 +203,7 @@ class Activity(commands.Cog):
         recruit = find_role(ctx.guild, roles.recruit)
         for m, date in items:
             if skip_supporters:
-                support = param.IntPermaDict(supporters_fn)
+                support = IntPermaDict(supporters_fn)
                 if m.id in support:
                     if self._debug:
                         output.append('{0.display_name} in supporters (last active {1})'.format(m, date.isoformat()))

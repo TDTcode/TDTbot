@@ -6,6 +6,7 @@ import pytz
 import logging
 import os
 from .. import param
+from ..botcore.storage import IntPermaDict
 from ..param import channels
 from ..helpers import find_role
 from ..async_helpers import admin_check, split_send
@@ -21,7 +22,7 @@ _tz = pytz.timezone(param.rc('timezone'))
 # todo: auto react(drop or update?), CoC rxn for role/multi-lfgs
 
 
-class _ActivityFile(param.IntPermaDict):
+class _ActivityFile(IntPermaDict):
     def __init__(self, cog, fn=_dbm):
         self.cog = cog
         super().__init__(fn)

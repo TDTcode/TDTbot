@@ -34,6 +34,10 @@ provide the repository URL to clone:
 sudo ./setup/install.sh <repository-url>
 ```
 
+The installer clones with `--recurse-submodules`, because the shared core (botcore) is a git submodule.
+An existing installation needs `git submodule update --init` once in `/srv/discord-bot/TDTbot`, as the service user,
+before it can update to a version that uses botcore.
+
 The installer downloads `uv` if it is not already installed, uses it to create
 the Python environment at `/srv/discord-bot/.venv`, and installs the
 dependencies declared in `pyproject.toml`.

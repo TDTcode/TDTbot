@@ -1,2 +1,5 @@
 # Ignore all json files in this directory
 *.json
+
+# Ignore half-written json files (atomic writes go through a temporary file)
+*.tmp

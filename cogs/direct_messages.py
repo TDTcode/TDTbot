@@ -4,6 +4,7 @@ import asyncio
 import logging
 import os
 from .. import param
+from ..botcore.storage import IntPermaDict
 from ..config import UserConfig
 from ..helpers import find_role, emotes_equal, clean_string
 from ..async_helpers import admin_check, parse_payload, split_send
@@ -28,7 +29,7 @@ class DirectMessages(commands.Cog):
         self._kicks = {}
         self._configs = {}
         self._channel = None
-        self.data = param.IntPermaDict(_dbm)
+        self.data = IntPermaDict(_dbm)
         self._init = False
         self._init_finished = False
         self._chancla = None

@@ -3,7 +3,7 @@ name: tdtbot
 channels:
   - defaults
 dependencies:
-  - python>=3.8
+  - python>=3.11
   - pip
   - pytz
   - humanize
@@ -12,4 +12,4 @@ dependencies:
   - pip:
     - gitpython
     - pynacl
-    - discord.py[voice]
+    - discord.py[voice]>=2.4

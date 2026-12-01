@@ -30,7 +30,7 @@ class AAR(commands.Cog):
     async def _aar(self, channel=None):
         channel = self.channel if channel is None else channel
         await channel.send("Stellar's AAR:")
-        await git_log(channel)
+        await git_log(channel, self.bot.git)
         self._last_post = datetime.datetime.utcnow()
 
     @commands.command()

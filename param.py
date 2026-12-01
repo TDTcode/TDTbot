@@ -1,9 +1,8 @@
-import os
-import json
-import shelve
+from pathlib import Path
 
-_dir = os.path.split(os.path.realpath(__file__))[0]
-_config = os.path.join(_dir, 'config')
+from .botcore.config import Config
+
+_config = Path(__file__).parent / 'config'  # static config files
 
 
 class _Struct(object):
@@ -119,149 +118,41 @@ emoji2role = {emojis.tdt_bruh: roles.tdt_peeps,
 role2emoji = {v: k for k, v in emoji2role.items()}
 
 
-# Defaults for parameters
+# Defaults for parameters. Anything that is not here comes from botcore (prefix, config/token/log file names,
+# timezone, event_reminders, log_channel, ...); see botcore/config.py.
 defaults = {
     'channel':         'devoted_chat',
-    'cmd_prefix':      ['TDT$', 'Tdt$', 'tdt$'],
-    'config_file':     os.path.join(_config, 'tdt.json'),
-    'token_file':      os.path.join(_config, 'token.txt'),
-    'roast_file':      os.path.join(_config, 'roasts.txt'),
-    'lore_file':       os.path.join(_config, 'lore.md'),
-    'welcome_file':    os.path.join(_config, 'welcome.md'),
-    'art_file':        os.path.join(_config, 'art_atrium.md'),
+    'channel_aliases': channels,  # friendly channel names, see BotCore.find_channel
+    'admin_role_ids':  [roles.admin, roles.devoted],
+    'home_guild_id':   guilds.tdt,
+    'privacy_url':     'https://github.com/TDTcode/TDTbot/blob/master/PRIVACY.md',
+    'emoji_debug_user': users.stellar,  # log emoji-role handling for this user
+    'roast_file':      str(_config / 'roasts.txt'),
+    'lore_file':       str(_config / 'lore.md'),
+    'welcome_file':    str(_config / 'welcome.md'),
+    'art_file':        str(_config / 'art_atrium.md'),
     'nemeses':         [users.electro, users.wator, users.em],
-    'add_bots':        [],
     'ignore_list':     ['lfg_pvp', 'lfg_pve', 'lenny_laboratory', 'manual_page',
                         'tdt_events', 'devoted_chat', 'banning_channel'],
     'event_channel':   'tdt_events',
-    'log_channel':     'debugging',
     'chron_channel':   'debugging',
     'fashion_channel': 'debugging',
-    'event_reminders': [360, 60, 0],  # in minutes
-    'timezone':        'US/Pacific',
-    'logfile':         os.path.join(_dir, 'logs', 'tdt.log'),
 }
 
 
-class DataContainer:
-    def __init__(self, fn):
-        self.fn = fn
-        self.data = dict()
-        self._file_data = self._load_own_data()
-        if self._file_data is not None:
-            for i in self._file_data:
-                self.data[i] = self._file_data[i]
+class TDTConfig(Config):
+    """botcore's Config plus TDT's roasts, and the conversion of names in the config file to ids"""
 
-    def __getitem__(self, key):
-        try:
-            return self.data[key]
-        except KeyError:
-            pass
-        try:
-            out = self._file_data[key]
-            self.data[key] = out
-            return out
-        except (KeyError, TypeError):
-            pass
-        try:
-            func = getattr(self, str(key), getattr(self, '_' + str(key)), None)
-            if callable(func):
-                self.data[key] = func()
-                self._save()
-                return self.data[key]
-        except AttributeError:
-            pass
-        try:
-            self._gen_data(key)
-            out = self.data[key]
-            self._save()
-            return out
-        except (NotImplementedError, KeyError):
-            pass
-        raise KeyError('Could not find or generate "{0}".'.format(key))
-
-    def __setitem__(self, key, value):
-        self.data[key] = value
-        self._save()
-
-    def _load_own_data(self):
-        try:
-            with open(self.fn, 'r') as f:
-                return json.load(f)
-        except IOError:
-            self._gen_data(None)
-            self._save()
-
-    def _save(self):
-        with open(self.fn, 'w') as f:
-            f.write(json.dumps(self.data, indent=4))
-        self._file_data = self._load_own_data()
-
-    def _gen_data(self, *args):
-        raise NotImplementedError
-
-    def keys(self):
-        return set(list(self.data.keys()) + list(self._file_data.keys()))
-
-    def set_if_not_set(self, key, value):
-        try:
-            return self[key]
-        except KeyError:
-            self[key] = value
-            return self[key]
-
-    def __contains__(self, item):
-        return item in self.keys()
-
-
-class Parameters(dict):
-    """Class providing parameters (dict subclass)"""
-    def __init__(self, copy=None, config=None, token=None, roasts=None):
-        super().__init__()
-        if copy is not None:
-            self.update(copy)
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         self['roasts'] = []
-        self.read_config(config)
-        self.read_token(token)
-        self.read_roasts(roasts)
-        self.string2ids()
-
-    def __call__(self, key, default=None):
-        """Make this callable, allowing us to avoid/handle key errors"""
-        return self.dget(key, default)
-
-    def dget(self, key, default=None):
-        """Like get, but check the defaults if we don't have the key"""
-        return self.get(key, defaults.get(key, default))
+        self.read_roasts()
 
     def read_config(self, fn=None):
         """Parse the config file, and update self with content"""
-        if fn is None:
-            fn = self.dget('config_file')
-        if not fn:
-            return
-        try:
-            with open(fn, 'r') as f:
-                out = json.load(f)
-        except IOError:
-            return
-        self.update(out)
-
-    def read_token(self, fn=None):
-        """Read token from file, and update self"""
-        if fn is None:
-            fn = self.dget('token_file')
-        try:
-            with open(fn, 'r') as f:
-                lines = filter(None, [i.split('#')[0].strip() for i in f.readlines()])
-                lines = list(lines)
-        except IOError:
-            self['token'] = fn
-            return self['token']
-        if len(lines) != 1:
-            raise ValueError('Token file not properly formatted.')
-        self['token'] = lines[0]
-        return self['token']
+        out = super().read_config(fn)
+        self.string2ids()
+        return out
 
     def read_roasts(self, fn=None, add=True):
         """Read roast file, one line per roast"""
@@ -293,46 +184,4 @@ class Parameters(dict):
                 self[key] = [users[i] for i in self[key].split(',')]
 
 
-class PermaDict:
-    def __init__(self, fn):
-        self.fn = fn
-        self.file = shelve.open(fn)
-
-    def __del__(self):
-        self.file.sync()
-        self.file.close()
-
-    def __getitem__(self, key):
-        return self.file[str(key)]
-
-    def __setitem__(self, key, value):
-        self.file[str(key)] = value
-
-    def get(self, key, default):
-        return self.file.get(str(key), default)
-
-    def __contains__(self, item):
-        return str(item) in self.file
-
-    def keys(self):
-        return list(self.file.keys())
-
-    def items(self):
-        return self.file.items()
-
-    def delete(self, key):
-        del self.file[str(key)]
-
-    def pop(self, key):
-        return self.file.pop(str(key))
-
-
-class IntPermaDict(PermaDict):
-    def __setitem__(self, key, value):
-        self.file[str(int(key))] = value
-
-    def keys(self):
-        return [int(k) for k in self.file.keys()]
-
-
-rc = Parameters(copy=defaults)
+rc = TDTConfig(defaults, root=Path(__file__).parent, name='tdt')

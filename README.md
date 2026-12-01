@@ -3,9 +3,12 @@ A Discord bot for The Dream Team clan
 
 [Privacy Policy](PRIVACY.md)
 
+The shared core, [botcore](https://github.com/TDTcode/botcore), is a git submodule at `botcore/`. Clone with
+`git clone --recurse-submodules`, or run `git submodule update --init` in an existing checkout.
+
 ### Dependancies
-1) Python >= 3.5.3
-2) discordpy https://discordpy.readthedocs.io/en/latest/intro.html#installing
+1) Python >= 3.11
+2) discordpy >= 2.4 https://discordpy.readthedocs.io/en/latest/intro.html#installing
 3) gitpython https://gitpython.readthedocs.io/en/stable/intro.html
 4) pytz (installable with `conda` or `pip`)
 5) humanize (installable with `conda` or `pip`)
@@ -16,6 +19,8 @@ In the `config` subdirectory create a file `token.txt` with your bot's token in 
 ### Usage
 - Run: `python3 -m TDTbot <optional flags>`
 - Help/see options: `python3 -m TDTbot -h`
+- The token can also be given with `-t`, or in the `TDT_TOKEN` / `DISCORD_TOKEN` environment variable. The bot exits
+  with status 2 when there is none.
 
 ### Ubuntu systemd setup
 

@@ -7,7 +7,8 @@ import requests
 from urllib import request
 from urllib.parse import urlparse, parse_qs
 from .. import param
-from ..param import PermaDict, channels
+from ..botcore.storage import PermaDict
+from ..param import channels
 from ..helpers import int_time, parse_message
 from ..async_helpers import admin_check, split_send
 

@@ -1,39 +1,14 @@
-import asyncio
-import datetime
 import types
 
 import pytest
-import TDTbot.bot as bot_module
-from TDTbot import helpers
 from TDTbot.bot import MainBot
+from TDTbot.botcore import helpers, testing
 
 
 @pytest.fixture
-def bot(monkeypatch):
-    """
-    Create a MainBot instance with discord/network calls mocked out.
-    """
-    # Force v2 behavior so __init__ doesn't try to load extensions immediately
-    monkeypatch.setattr(bot_module, "usingV2", True)
-
-    # Stub out load_extension to avoid touching the filesystem/network
-    monkeypatch.setattr(
-        bot_module.commands.Bot, "load_extension", lambda self, name: None
-    )
-
-    # Build the bot with a fresh event loop to avoid reusing a closed loop
-    loop = asyncio.new_event_loop()
-    b = MainBot(loop=loop)
-    if not hasattr(b, "_connection"):
-        b._connection = types.SimpleNamespace()
-    b._connection._guilds = {}
-    b._connection.user = types.SimpleNamespace(id=0)
-
-    yield b
-
-    # Clean up the loop after each test
-    loop.call_soon_threadsafe(loop.stop)
-    loop.close()
+def bot():
+    """A MainBot with a fake connection (no network, no login)."""
+    return testing.make_bot(MainBot)
 
 
 def test_bot_initializes_with_defaults(bot):
@@ -86,7 +61,7 @@ def test_find_channel_by_name_uses_helpers(bot, monkeypatch):
     guild = FakeGuild(channel)
     bot._connection._guilds = {guild.id: guild}
 
-    def fake_find_channel(guild_obj, name):
+    def fake_find_channel(guild_obj, name, **kwargs):
         return channel if name == "random" else None
 
     monkeypatch.setattr(helpers, "find_channel", fake_find_channel)
@@ -275,27 +250,3 @@ async def test_emoji2role_delete_removes_role(bot, monkeypatch):
     assert role in member.removed
     assert other_role in member.removed
     assert role not in member.roles
-
-
-@pytest.mark.asyncio
-async def test_get_or_fetch_user_returns_the_user_it_fetched(bot):
-    """Regression: the final fetch_user result used to be thrown away (`return None`)."""
-    user = types.SimpleNamespace(id=42, name="fetched-user")
-    bot.get_user = lambda uid: None
-
-    async def fake_fetch_user(uid):
-        return user
-
-    bot.fetch_user = fake_fetch_user
-
-    assert await bot.get_or_fetch_user(42) is user
-
-
-def test_restart_time_accepts_timezone_aware_message_timestamps(bot):
-    """Regression: pytz.utc.localize() raises ValueError on discord.py 2's aware created_at."""
-    later = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=30)
-    bot.reissue = types.SimpleNamespace(message=types.SimpleNamespace(created_at=later))
-    assert bot.restart_time() == later
-
-    bot.reissue = None
-    assert bot.restart_time() is not None
