@@ -4,6 +4,7 @@ import asyncio
 from ..param import roles
 from ..helpers import find_role
 from ..async_helpers import admin_check
+from ..botcore.cog import slash_admin_only
 import logging
 import re
 
@@ -66,7 +67,7 @@ class SpamFilter(commands.Cog):
         await message.channel.send(spam_msg.format(self.admin.mention), reference=message)
 
     async def log_spam(self, message):
-        msg = "Spam message detected:\n{0.content}\n{0.link}"
+        msg = "Spam message detected:\n{0.content}\n{0.jump_url}"
         return await self.log_channel.send(msg.format(message))
 
     @commands.Cog.listener()
@@ -86,7 +87,8 @@ class SpamFilter(commands.Cog):
             if message.author.top_role <= self.com:
                 low_role = True
         if self._debug:
-            return self.log_spam(message)
+            await self.log_spam(message)
+            return
         if low_role:
             try:
                 await message.delete()
@@ -99,7 +101,8 @@ class SpamFilter(commands.Cog):
         else:
             await self.reply_to_spam(message)
 
-    @commands.group()
+    @commands.hybrid_group(fallback="status")
+    @slash_admin_only
     @commands.check(admin_check)
     async def spam_debug(self, ctx):
         """Base function for spam_debug sub commands"""

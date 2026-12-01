@@ -8,6 +8,7 @@ import sys
 from .. import param
 from ..helpers import find_channel
 from ..async_helpers import admin_check
+from ..botcore.cog import slash_admin_only
 
 logger = logging.getLogger('discord.' + __name__)
 _m_delete = discord.AuditLogAction.message_delete
@@ -104,7 +105,8 @@ class Roast(commands.Cog):
         """Don't allow everyone to access this cog"""
         return await admin_check(ctx)
 
-    @commands.command(aliases=['burn'])
+    @commands.hybrid_command(aliases=['burn'])
+    @slash_admin_only
     async def roast(self, ctx, channel: discord.TextChannel = None, guild: str = None):
         """<channel (optional)> <server (optional)> sends random roast message"""
         if guild is None:
@@ -113,7 +115,7 @@ class Roast(commands.Cog):
             try:
                 guild = [i for i in self.bot.guilds if i.name == guild][0]
             except IndexError:
-                ctx.send('ERROR: server "{0}" not found.'.format(guild))
+                await ctx.send('ERROR: server "{0}" not found.'.format(guild))
                 return
         if channel:
             channel = find_channel(guild, channel)
@@ -122,7 +124,8 @@ class Roast(commands.Cog):
         last = await channel.fetch_message(channel.last_message_id)
         await self._send_roast(channel, parse_ignore=False, sender=ctx.author, last=last)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def nou(self, ctx, channel: discord.TextChannel = None, guild: str = None):
         """<channel (optional)> <server (optional)> NO U"""
         if guild is None:
@@ -131,7 +134,7 @@ class Roast(commands.Cog):
             try:
                 guild = [i for i in self.bot.guilds if i.name == guild][0]
             except IndexError:
-                ctx.send("NO U (need to type a reasonable server name)")
+                await ctx.send("NO U (need to type a reasonable server name)")
                 return
         if channel:
             channel = find_channel(guild, channel)
@@ -276,7 +279,8 @@ class Roast(commands.Cog):
             pass
         return
 
-    @commands.command(hidden=True)
+    @commands.hybrid_command(hidden=True)
+    @slash_admin_only
     @commands.check(admin_check)
     async def roast_snipe(self, ctx, user: discord.User, n: int = 1):
         """<user> <int (optional:1)> - Roast a user n times"""
@@ -284,7 +288,8 @@ class Roast(commands.Cog):
         if self._snipes[user.id] <= 0:
             self._snipes.pop(user.id)
 
-    @commands.command(hidden=True)
+    @commands.hybrid_command(hidden=True)
+    @slash_admin_only
     @commands.check(admin_check)
     async def you_are_a_bot(self, ctx, user: discord.User, n: int = 1):
         """<user> <int (optional:1)> - Bot a user n times"""
@@ -292,7 +297,8 @@ class Roast(commands.Cog):
         if self._botting[user.id] <= 0:
             self._botting.pop(user.id)
 
-    @commands.command(hidden=True)
+    @commands.hybrid_command(hidden=True)
+    @slash_admin_only
     @commands.check(admin_check)
     async def react_snipe(self, ctx, user: discord.User, emoji: discord.Emoji,
                           n: int = 1):
@@ -301,7 +307,8 @@ class Roast(commands.Cog):
         if self._react_snipe[user.id][1] <= 0:
             self._react_snipe.pop(user.id)
 
-    @commands.command(hidden=True)
+    @commands.hybrid_command(hidden=True)
+    @slash_admin_only
     @commands.check(admin_check)
     async def roast_button(self, ctx, channel: discord.TextChannel, count: int = 1):
         """<channel> <int (optional:1)> - Create a button to roast a channel"""

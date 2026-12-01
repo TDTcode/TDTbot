@@ -4,6 +4,7 @@
 import datetime
 import logging
 import types
+from unittest import mock
 
 from TDTbot.cogs import activity, auto_mod, welcome
 
@@ -36,7 +37,7 @@ async def test_clean_manual_page_without_a_manual_page_channel_logs_instead_of_r
     cog.bot = types.SimpleNamespace(find_channel=lambda channel: None)
 
     with caplog.at_level(logging.WARNING):
-        await cog.clean_manual_page.callback(cog, None)
+        await cog.clean_manual_page.callback(cog, types.SimpleNamespace(defer=mock.AsyncMock()))
 
     assert "manual page channel was not found" in caplog.text
 

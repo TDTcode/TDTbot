@@ -43,6 +43,7 @@ class FakeCtx:
     def __init__(self, channel, reference=None):
         self.channel = channel
         self.message = types.SimpleNamespace(reference=reference)
+        self.interaction = None  # a text command
         self.sent = []
 
     async def send(self, content=None, **kwargs):

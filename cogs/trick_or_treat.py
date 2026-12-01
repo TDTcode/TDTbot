@@ -19,6 +19,7 @@ from ..param import messages, channels
 from ..helpers import find_role, second, day, localize
 from ..config import UserConfig
 from ..async_helpers import split_send, sleep, admin_check, wait_until
+from ..botcore.cog import slash_admin_only
 import logging
 logger = logging.getLogger("discord." + __name__)
 try:
@@ -532,7 +533,7 @@ class TrickOrTreat(commands.Cog):
             return
         await self._async_init()
 
-    @commands.command()
+    @commands.hybrid_command()
     async def show_points(self, ctx, member: discord.Member = None):
         """<member (optional)> shows trick or treat points"""
         if member is None:
@@ -540,13 +541,14 @@ class TrickOrTreat(commands.Cog):
         txt = "{:} has {:} points.".format(member.display_name, self.get_score(member))
         await ctx.send(txt)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def print_id(self, ctx):
         """Print current message id"""
         await ctx.send(str(self.message_id))
 
-    @commands.command()
+    @commands.hybrid_command()
     async def rankings(self, ctx):
         """Show current rankings for trick or treat"""
         role = self.role
@@ -558,7 +560,7 @@ class TrickOrTreat(commands.Cog):
         channel = self.channel if self.game_on else ctx
         await split_send(channel, summary, style='```')
 
-    @commands.command()
+    @commands.hybrid_command()
     async def alt_rankings(self, ctx):
         """Show current rankings for trick or treat"""
         configs = await self.bot.get_user_configs()
@@ -569,7 +571,8 @@ class TrickOrTreat(commands.Cog):
         channel = self.channel if self.game_on else ctx
         await split_send(channel, summary, style='```')
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def set_score(self, ctx, n: int, member: discord.Member = None):
         """<n> <member (optional:caller)> sets trick or treat points"""
@@ -578,13 +581,15 @@ class TrickOrTreat(commands.Cog):
         UserConfig(member)[_score] = n
         await ctx.send('Set score of {:} to {:}.'.format(member, n))
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def force_count(self, ctx):
         """Force a count"""
         await self.finish_count(mid=self.message_id)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def end_game(self, ctx):
         """Finish Trick or Treat game"""
@@ -594,16 +599,18 @@ class TrickOrTreat(commands.Cog):
         self._game_on = False
         await self.rankings(ctx)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def clear_neighborhood(self, ctx, limit: int = 200):
         """<limit=200 (optional)> Clear the events channel.
         "limit" sets the max number of messages deleted.
         If this command is used as a reply then it will clear messages before that message
         """
+        await ctx.defer()  # slash commands must answer within 3 s
         before = None
         check = None
-        ref = ctx.message.reference
+        ref = None if ctx.interaction else ctx.message.reference
         if ref:
             if hasattr(ref, 'resolved'):
                 msg = ref.resolved
@@ -628,6 +635,8 @@ class TrickOrTreat(commands.Cog):
         if ctx.channel == self.channel:
             await asyncio.sleep(5)
             try:
+                if ctx.interaction is not None:
+                    return
                 await ctx.message.delete()
             except discord.errors.NotFound:
                 pass

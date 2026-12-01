@@ -6,6 +6,7 @@ from .. import param
 from ..param import messages, roles, rc
 from ..helpers import emotes_equal, find_channel
 from ..async_helpers import admin_check, split_send
+from ..botcore.cog import slash_admin_only
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -53,12 +54,12 @@ class MainCommands(commands.Cog):
         _dict = {i: i for i in _roles}
         self.bot.enroll_emoji_role(_dict, message_id=messages.wolfpack, remove=_roles, min_role='Recruit')
 
-    @commands.command()
+    @commands.hybrid_command()
     async def guild(self, ctx):
         """Prints guild/server name."""
         await ctx.channel.send(ctx.guild.name)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def hello(self, ctx, *, member: discord.Member = None):
         """<member (optional)> Says hello"""
         member = member or ctx.author
@@ -68,13 +69,13 @@ class MainCommands(commands.Cog):
             await ctx.send('Hello {0.name}... This feels familiar.'.format(member))
         self._last_member = member
 
-    @commands.command()
+    @commands.hybrid_command()
     async def roles(self, ctx):
         """List server roles"""
         await ctx.send("\n".join([i.name for i in ctx.guild.roles
                                   if 'everyone' not in i.name]))
 
-    @commands.command()
+    @commands.hybrid_command()
     async def bots(self, ctx):
         """Lists server bots"""
         bots = [m for m in ctx.guild.members if m.bot]
@@ -102,7 +103,7 @@ class MainCommands(commands.Cog):
             try:
                 guild = [i for i in self.bot.guilds if i.name == guild][0]
             except IndexError:
-                ctx.send('ERROR: server "{0}" not found.'.format(guild))
+                await ctx.send('ERROR: server "{0}" not found.'.format(guild))
                 return
         if channel:
             channel = find_channel(guild, channel)
@@ -112,20 +113,20 @@ class MainCommands(commands.Cog):
         msg = " ".join([emote] * n)
         await channel.send(msg)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def blob(self, ctx, n: int = 1, channel: discord.TextChannel = None,
                    guild: str = None):
         """<n (optional)> <channel (optional)> <server (optional)> posts dancing blob"""
         emote = "<a:blobDance:738431916910444644>"
         await self.emote(ctx, emote, n=n, channel=channel, guild=guild)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def vibe(self, ctx, n: int = 1, channel: discord.TextChannel = None, guild: str = None):
         """<n (optional)> <channel (optional)> <server (optional)> posts vibing cat"""
         emote = "<a:vibe:761582456867520532>"
         await self.emote(ctx, emote, n=n, channel=channel, guild=guild)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def karen_electro(self, ctx, n: int = 1, channel: discord.TextChannel = None, guild: str = None):
         """<n (optional)> <channel (optional)> <server (optional)> posts karen electro"""
         emote = "<:karen_electro:779088291496460300>"
@@ -148,7 +149,8 @@ class MainCommands(commands.Cog):
         # Do something with the message below
         return
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def recruits(self, ctx, role: discord.Role = None):
         """<role (optional)> sorted list of recruit join dates (in UTC)."""
@@ -164,10 +166,11 @@ class MainCommands(commands.Cog):
                for i in items]
         await split_send(ctx, msg, style='```')
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def add_roles(self, ctx, role: discord.Role, emote: str = None,
-                        msg_id: int = None, channel: discord.abc.Messageable = None):
+                        msg_id: str = None, channel: discord.TextChannel = None):
         """<role> <emote (optional)> <message id (optional)> <channel (optional)>
         For all members who have already reacted to given message with given emote,
         assign them the given role.
@@ -177,12 +180,12 @@ class MainCommands(commands.Cog):
         <emote> defaults to the emote with the most reactions.
         <channel> defaults to the channel where this command was entered."""
 
-        ref = ctx.message.reference
+        ref = None if ctx.interaction else ctx.message.reference
         if channel is None:
             channel = ctx.channel
         msg = None
         if msg_id is not None:
-            msg = await channel.fetch_message(msg_id)
+            msg = await channel.fetch_message(int(msg_id))
         if msg is None and msg_id is None and ref:
             if hasattr(ref, 'resolved'):
                 msg = ref.resolved
@@ -217,22 +220,26 @@ class MainCommands(commands.Cog):
         if errors:
             await split_send(ctx, errors, style='```')
         out = 'Added role {} to {} player{} who reacted with {} to message {}.'
-        out.format(role, n, 's' if n > 1 else 0, emote, msg.id)
+        out = out.format(role, n, '' if n == 1 else 's', emote, msg.id)
+        if ctx.interaction is not None:  # a slash command answers the interaction itself
+            await ctx.send(out)
+            return
         try:
-            msg.reply(out, mention_author=False)
-        except (discord.HTTPException, discord.Forbidden, discord.InvalidArgument):
-            ctx.send(out)
+            await msg.reply(out, mention_author=False)
+        except discord.HTTPException:  # includes Forbidden
+            await ctx.send(out)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def source(self, ctx):
         """Source code for this bot."""
         await ctx.send('My source code is available at https://github.com/TDTcode/TDTbot')
 
-    @commands.command()
+    @commands.hybrid_command()
     @commands.check(_parings_perms)
-    async def pairings(self, ctx, *args):
+    async def pairings(self, ctx, *, roles: str = ''):
         """<role1> <role2> <role3> ... <roleN>
         1v1 parings for members in listed roles."""
+        args = roles.split()
         from random import shuffle
         converter = commands.RoleConverter()
 

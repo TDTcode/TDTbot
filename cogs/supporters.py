@@ -8,6 +8,7 @@ from .. import param
 from ..botcore.storage import IntPermaDict
 from ..helpers import int_time, find_role, seconds_to_datetime, emotes_equal
 from ..async_helpers import admin_check, split_send
+from ..botcore.cog import slash_admin_only
 
 
 roles = param.roles
@@ -34,6 +35,9 @@ class _Training:
         except AttributeError:
             return False
 
+    async def add_reaction(self, emoji):
+        await self.message.add_reaction(emoji)
+
     def alert(self):
         msg = 'Training request by {} here: {}.'
         msg = msg.format(self.author.mention, self.message.jump_url)
@@ -58,18 +62,19 @@ class Supporters(commands.Cog):
         """Don't allow everyone to access this cog"""
         return await admin_check(ctx)
 
-    @commands.command()
-    async def add_supporter(self, ctx, member: _user_t, *args):
+    @commands.hybrid_command()
+    @slash_admin_only
+    async def add_supporter(self, ctx, member: _user_t, *, alias: str = ''):
         """<member> <supporter name (optional)>: adds member to supporter list."""
-        alias = ' '.join([str(i) for i in args])
+        alias = alias.strip()
         if member.id in self.data:
             msg = 'Member "{}" already in supporters.'.format(member)
             if alias:
                 if not self.data[member.id][1]:
                     msg += '\nAdding supporter info "{}".'.format(alias)
                 else:
-                    msg += '\nModifying supporter info from "{}" to "{}".'
-                    msg.format(self.data[member.id][1], alias)
+                    msg += '\nModifying supporter info from "{}" to "{}".'.format(
+                        self.data[member.id][1], alias)
             await ctx.send(msg)
 
         now = int_time()
@@ -89,7 +94,10 @@ class Supporters(commands.Cog):
             msg = 'Unable to promote {}, you must do so manually.'
             await ctx.send(msg.format(member))
             return
-        await ctx.message.add_reaction('👍')
+        if ctx.interaction is None:
+            await ctx.message.add_reaction('👍')
+        else:
+            await ctx.send('👍')
 
     def _str(self, member, mid):
         if not isinstance(member, int) and member is not None:
@@ -106,25 +114,29 @@ class Supporters(commands.Cog):
         msg += ' Enrolled at: ' + enroll
         return msg
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def retrieve_supporter(self, ctx, member: _user_t):
         """<member>: retrieves supporter info for member."""
         try:
-            await ctx.send(self._str(member))
+            await ctx.send(self._str(member, member.id))
         except KeyError:
             await ctx.send('No member "{}" found in supporters.'.format(member))
 
-    @commands.command(aliases=['remove_supporter'])
+    @commands.hybrid_command(aliases=['remove_supporter'])
+    @slash_admin_only
     async def delete_supporter(self, ctx, member: _user_t):
         """<member>: removes member from supporter list."""
-        self.data.delete(member.id)
         try:
-            msg = "Removed {}. Role changes must be done manually."
-            await ctx.send(msg.format(member))
+            self.data.delete(member.id)
         except KeyError:
             await ctx.send('No member "{}" found in supporters.'.format(member))
+            return
+        msg = "Removed {}. Role changes must be done manually."
+        await ctx.send(msg.format(member))
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def list_supporters(self, ctx, sort_by='alias'):
         """<optional sort key>: lists all supporters.keys
         sorting keys: alias      - supporter username/alias
@@ -152,6 +164,7 @@ class Supporters(commands.Cog):
                     return out + getattr(members[x], 'display_name', getattr(members[x], 'name', ''))
             else:
                 await ctx.send("Unknown sort option.")
+                return
             keys = sorted(keys, key=f, reverse=reverse)
         lines = [self._str(members[key], key) for key in keys]
         if lines:

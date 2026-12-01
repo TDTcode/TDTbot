@@ -8,6 +8,7 @@ from ..botcore.storage import IntPermaDict
 from ..config import UserConfig
 from ..helpers import find_role, emotes_equal, clean_string
 from ..async_helpers import admin_check, parse_payload, split_send
+from ..botcore.cog import slash_admin_only
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -93,26 +94,29 @@ class DirectMessages(commands.Cog):
             self._channel = self.bot.find_channel(param.rc('log_channel'))
         return self._channel
 
-    @commands.command()
-    async def send_dm(self, ctx, target: discord.User, *args):
+    @commands.hybrid_command()
+    @slash_admin_only
+    async def send_dm(self, ctx, target: discord.User, *, message: str):
         """<user> <message> sends a direct message to a user"""
-        msg = " ".join(args)
+        msg = message
         channel = target.dm_channel
         if channel is None:
             channel = await target.create_dm()
         await split_send(channel, msg)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def dm_data(self, ctx):
         """Prints the direct message data"""
         lines = ["{}: {}".format(i, self[i]) for i in self.keys()]
         await split_send(ctx, lines, style='```')
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def ignore_dm(self, ctx, user: discord.User = None):
         """<user> ignores a user's DMs"""
         if user is None:
-            if ctx.message.reference:
+            if ctx.interaction is None and ctx.message.reference:
                 cid = self[ctx.message.reference.message_id]
                 channel = self.bot.get_channel(cid)
                 if not channel:
@@ -134,11 +138,12 @@ class DirectMessages(commands.Cog):
         config['ignore'] = ignored  # assigning is what saves it
         await split_send(ctx, out)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def unignore_dm(self, ctx, user: discord.User = None):
         """<user> unignores a user's DMs"""
         if user is None:
-            if ctx.message.reference:
+            if ctx.interaction is None and ctx.message.reference:
                 cid = self[ctx.message.reference.message_id]
                 channel = self.bot.get_channel(cid)
                 if not channel:
@@ -160,7 +165,8 @@ class DirectMessages(commands.Cog):
         config['ignore'] = ignored  # assigning is what saves it
         await split_send(ctx, out)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def dm_ignore_list(self, ctx):
         """Prints the list of ignored users"""
         config = self._get_config()

@@ -6,6 +6,7 @@ import discord  # type: ignore # noqa: F401
 from discord.ext import commands  # type: ignore
 
 from ..async_helpers import admin_check
+from ..botcore.cog import slash_admin_only
 from ..helpers import find_channel, find_role
 from ..param import channels, emoji2role, messages, rc, roles
 
@@ -119,9 +120,11 @@ class Welcome(commands.Cog):
     async def fetch_coc(self):
         return await self.manual_channel.fetch_message(_CoC_id)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def coc_reactions(self, ctx, member: discord.User = None):
         """<member> - Prints the reactions to the code of conduct by member"""
+        await ctx.defer()  # slash commands must answer within 3 s
         if member is None:
             member = ctx.author
         msg = await self.fetch_coc()
@@ -173,9 +176,11 @@ class Welcome(commands.Cog):
         # if retry:
         #    await send_welcome(member, retry=member.guild.system_channel)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def send_welcome(self, ctx, member: discord.User = None):
         """Send welcome message to an individual for testing"""
+        await ctx.defer()  # slash commands must answer within 3 s
         if not member:
             member = ctx.author
         await send_welcome(member)
@@ -227,17 +232,21 @@ class Welcome(commands.Cog):
             await self.bot.emoji2role(*args, **kwargs)
         await self.clean_coc(None)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def clean_coc(self, ctx):
         """Clean up reactions to the CoC message"""
+        await ctx.defer()  # slash commands must answer within 3 s
         msg = await self.fetch_coc()
         for rxn in msg.reactions:
             if getattr(rxn.emoji, "id", rxn.emoji) not in list(self._emoji_dict) + ["👍"]:
                 await rxn.clear()
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def clean_manual_page(self, ctx):
         """Clean up reactions in the manual page"""
+        await ctx.defer()  # slash commands must answer within 3 s
         channel = self.manual_channel
         if channel is None:
             logger.warning("clean_manual_page: the manual page channel was not found.")

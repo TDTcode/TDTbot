@@ -8,6 +8,7 @@ from .. import param
 from ..helpers import find_role
 from ..config import UserConfig
 from ..async_helpers import split_send, sleep, admin_check, wait_until
+from ..botcore.cog import slash_admin_only
 import logging
 
 
@@ -417,7 +418,7 @@ class Wilds(commands.Cog):
             self._configs[user.id] = UserConfig(user)
             return self._configs[user.id]
 
-    @commands.command()
+    @commands.hybrid_command()
     async def wolf(self, ctx, channel: discord.TextChannel = None):
         """<member (optional)> starts enrollment into the wilds"""
         await send_wilds_info(ctx.author)
@@ -429,7 +430,8 @@ class Wilds(commands.Cog):
         debugging = self.bot.find_channel(param.rc('log_channel'))
         await debugging.send(txt)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def challenger(self, ctx, member: discord.Member):
         """<member> Enrols member in the Wilds."""
@@ -440,7 +442,8 @@ class Wilds(commands.Cog):
         await channel.send('Enrolled {} ({}) into The Wilds'.format(member.display_name, top_role))
         await self.channel.send('{} has entered The Wilds and may only attempt challenges from after this message.'.format(member.display_name))
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def stat_adjust(self, ctx, member: discord.User, strength: int, spirit: int,
                           wit: int):
@@ -456,7 +459,8 @@ class Wilds(commands.Cog):
         msg = '{} current stats:\n{}'.format(member.display_name, player.stat_str())
         await self.channel.send(msg)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def stealth_stat_adjust(self, ctx, member: discord.User, strength: int,
                                   spirit: int, wit: int):
@@ -474,7 +478,7 @@ class Wilds(commands.Cog):
         channel = self.bot.find_channel(param.rc('log_channel'))
         await channel.send(msg)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def stat_check(self, ctx, member: discord.User = None):
         """<member (optional)> Prints member's stats."""
         if not member:
@@ -483,7 +487,7 @@ class Wilds(commands.Cog):
         msg = '{} current stats:\n{}'.format(member.display_name, player.stat_str())
         await ctx.send(msg)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def item_check(self, ctx, member: discord.User = None):
         """<member (optional)> Prints member's items."""
         if not member:
@@ -492,9 +496,10 @@ class Wilds(commands.Cog):
         msg = '{} current items:\n{}'.format(member.display_name, player.item_str())
         await ctx.send(msg)
 
-    @commands.command()
-    async def craft(self, ctx, *args):
+    @commands.hybrid_command()
+    async def craft(self, ctx, *, item: str = ''):
         """Craft item for The Wilds"""
+        args = item.split()
         if not args:
             await split_send(ctx, [i.blerb() for i in _items.values()])
             return
@@ -562,16 +567,18 @@ class Wilds(commands.Cog):
     def send_later(self, **kwargs):
         self.bot.loop.create_task(self.send_message(**kwargs))
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
-    async def wilds_send(self, ctx, *args):
+    async def wilds_send(self, ctx, *, message: str):
         """Send a message to the wilds"""
-        arg = ' '.join([str(i) for i in args]).strip()
+        arg = message.strip()
         await self.channel.send('"' + arg + '"')
 
-    @commands.command()
-    async def use_item(self, ctx, *args):
+    @commands.hybrid_command()
+    async def use_item(self, ctx, *, item: str = ''):
         """Use item for The Wilds"""
+        args = item.split()
         if not args:
             return await self.craft(ctx)
         arg = ' '.join([str(i) for i in args]).strip().lower()
@@ -583,7 +590,7 @@ class Wilds(commands.Cog):
         elif arg.lower() in items_lower:
             item = items_lower[arg]
         else:
-            ctx.send("Unknown item: {:}".format(arg))
+            await ctx.send("Unknown item: {:}".format(arg))
             return
         player = self[ctx.author]
         _i = item
@@ -591,7 +598,7 @@ class Wilds(commands.Cog):
         if player[_i] <= 0:
             args = ctx.author.display_name, item.name
             msg = '{} does not have and {}'.format(*args)
-            ctx.send(msg)
+            await ctx.send(msg)
             return
         player[_i] -= 1
         msg = '{} has used {} and has {} remianing'
@@ -604,16 +611,19 @@ class Wilds(commands.Cog):
             await self.post_daily_bounty(additional=True)
         return
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def clear_wilds(self, ctx):
         """Clears the wilds chat"""
         await self.channel.purge(limit=200)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
-    async def give_item(self, ctx, member: discord.User = None, *args):
+    async def give_item(self, ctx, member: discord.User = None, *, item: str = ''):
         """<member> <item>; gives a member an item"""
+        args = item.split()
         if not args:
             await split_send(ctx, [i.blerb() for i in _items.values()])
             return
@@ -636,7 +646,8 @@ class Wilds(commands.Cog):
         await ctx.send('{} has been given {}'.format(member.display_name, item.name))
         return
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def print_wilds_user_stats(self, ctx, member: discord.User = None):
         """<user (optional)>; Prints user's wilds stats"""
@@ -646,7 +657,8 @@ class Wilds(commands.Cog):
         out = {i[n:]: player[i] for i in player if i.startswith(prefix)}
         await ctx.send(str(out))
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def set_wilds_user_stat(self, ctx, member: discord.User, key, value):
         """<user> <key> <value>"""
@@ -655,7 +667,8 @@ class Wilds(commands.Cog):
         player[key] = t(value)
         await ctx.send("{:}[{:}] set to {:}".format(member.display_name, key, value))
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def post_wilds_help(self, ctx):
         """Post Wilds Help"""

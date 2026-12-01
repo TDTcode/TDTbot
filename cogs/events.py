@@ -7,11 +7,11 @@ import pytz
 import random
 import re
 import traceback
-from typing import Union
 
 from .. import param
 from ..helpers import parse_timezone, minute, day, localize
 from ..async_helpers import admin_check, wait_until, split_send
+from ..botcore.cog import slash_admin_only
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -500,7 +500,7 @@ class Events(commands.Cog):
         except AttributeError as e:
             logger.error('FAILURE in check_history:\n' + str(e))
 
-    @commands.group()
+    @commands.hybrid_group(fallback="list")
     async def events(self, ctx):
         """<"attendees"> Lists events and optionally attendees."""
         if ctx.invoked_subcommand is None:
@@ -511,7 +511,7 @@ class Events(commands.Cog):
             else:
                 await ctx.send('No events.')
 
-    @commands.command()
+    @commands.hybrid_command()
     async def unix_times(self, ctx):
         """List Unix times of events."""
         msg = ['{0}) {1.name} {2} {3}'.format(i, e, e.unix_timestamp('F'), e.unix_timestamp())
@@ -557,22 +557,25 @@ class Events(commands.Cog):
         await asyncio.sleep(5)
         await self.check_history()
 
-    @commands.command()
+    @commands.hybrid_command()
     async def read_events(self, ctx):
         """Read and parse the events channel for events. This shouldn't need to be
         called."""
+        await ctx.defer()  # slash commands must answer within 3 s
         await self.check_history()
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def clear_events(self, ctx, limit: int = 200):
         """<limit=200 (optional)> Clear the events channel.
         "limit" sets the max number of messages deleted.
         If this command is used as a reply then it will clear messages before that message
         """
+        await ctx.defer()  # slash commands must answer within 3 s
         before = None
         active = []
-        ref = ctx.message.reference
+        ref = None if ctx.interaction else ctx.message.reference
         if ref:
             if hasattr(ref, 'resolved'):
                 msg = ref.resolved
@@ -612,14 +615,17 @@ class Events(commands.Cog):
             return
         if ctx.channel == self.channel:
             await asyncio.sleep(5)
-            await ctx.message.delete()
+            if ctx.interaction is None:
+                await ctx.message.delete()
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def scrub_events(self, ctx, limit: int = 200):
         """<limit=200 (optional)> Clear the events channel of non-event messages.
         "limit" sets the max number of messages deleted.
         """
+        await ctx.defer()  # slash commands must answer within 3 s
         n = 0
         clocks = '🕛🕧🕐🕜🕑🕝🕒🕞🕓🕟🕔🕠🕕🕡🕖🕢🕗🕣🕘🕤🕙🕥🕚🕦'
         while not self._hist_checked:
@@ -642,7 +648,7 @@ class Events(commands.Cog):
         if n > 0:
             await ctx.send('Done.')
 
-    @commands.command()
+    @commands.hybrid_command()
     async def traitor(self, ctx, multi: bool = False):
         """Assign and DM a traitor'"""
         t_msg = 'Traitor: You are the Traitor! Turn on your HUD, try to get the Power ' \
@@ -655,7 +661,7 @@ class Events(commands.Cog):
         phrases = ['TTT', 'terrorist', 'traitor']
         await self.assign_rolls(ctx, roles, phrases, multi=multi)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def infected(self, ctx, multi: bool = False):
         """Assign and DM an infected'"""
         a_msg = 'You are the Prime Infected: get out your Stay Away and sword and start '\
@@ -709,9 +715,10 @@ class Events(commands.Cog):
         else:
             raise RuntimeError('No event roll messages sent.')
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
-    async def make_event_stale(self, ctx, event: Union[int, str]):
+    async def make_event_stale(self, ctx, event: str):
         """<event id/name> Make an event stale"""
         try:
             event = int(event)

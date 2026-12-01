@@ -38,9 +38,10 @@ class AAR(commands.Cog):
         await git_log(channel, self.bot.git)
         self._last_post = datetime.datetime.now(datetime.UTC)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def aar(self, ctx):
         """Post Stellar's AAR"""
+        await ctx.defer()  # slash commands must answer within 3 s
         await self._aar(ctx.channel)
 
     @commands.Cog.listener()

@@ -183,9 +183,10 @@ class FashionContest(commands.Cog):
             if i.startswith('image/'):
                 await self.enroll_entry(_Entry(message.id, message.author.id, self))
 
-    @commands.command()
+    @commands.hybrid_command()
     async def list_user_posts(self, ctx, member: discord.Member = None):
         """<member (optional)> lists member's entries"""
+        await ctx.defer()  # slash commands must answer within 3 s
         await ctx.send('Please wait while I reload all the posts.')
         if member is None:
             member = ctx.author
@@ -203,9 +204,10 @@ class FashionContest(commands.Cog):
                                   await e.summary(message=msg)))
         await split_send(ctx, txt, style="```")
 
-    @commands.command()
+    @commands.hybrid_command()
     async def sort_posts(self, ctx, keyword: str = "total"):
         """<keyword=total> Sort all post by option keyword"""
+        await ctx.defer()  # slash commands must answer within 3 s
         await ctx.send('Please wait while I reload all the posts.')
         _vote = keyword.startswith('votes[') and keyword.endswith(']')
         _index = None

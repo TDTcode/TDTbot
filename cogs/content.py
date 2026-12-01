@@ -11,6 +11,7 @@ from ..botcore.storage import PermaDict
 from ..param import channels
 from ..helpers import int_time, parse_message
 from ..async_helpers import admin_check, split_send
+from ..botcore.cog import slash_admin_only
 
 
 def tweet(message):
@@ -149,14 +150,16 @@ class Content(commands.Cog):
                         tweet(i)
                 continue
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def clear_yt_data(self, ctx):
         """Clear YouTube data"""
         keys = self.videos.keys()
         for key in keys:
             self.videos.delete(key)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def print_yt_data(self, ctx):
         """Print YouTube data"""
         lines = ["{}: {}".format(*i) for i in self.videos.items()]

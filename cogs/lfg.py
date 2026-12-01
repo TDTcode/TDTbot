@@ -10,6 +10,7 @@ from ..botcore.storage import IntPermaDict
 from ..param import channels
 from ..helpers import find_role
 from ..async_helpers import admin_check, split_send
+from ..botcore.cog import slash_admin_only
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -141,7 +142,8 @@ class LFG(commands.Cog):
         if roles_tagged:
             self.data.update_pings(message, roles_tagged)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def ping_data(self, ctx, member: discord.User = None):
         """<member (optional:caller)> - Show ping data for a member"""
@@ -149,7 +151,8 @@ class LFG(commands.Cog):
             member = ctx.author
         await split_send(ctx, self.data.member_list(member.id))
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def ping_summary(self, ctx, member: discord.User = None):
         """<member (optional:caller)> - Show ping summary for a member"""

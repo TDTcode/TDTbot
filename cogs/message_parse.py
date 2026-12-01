@@ -4,6 +4,7 @@ import logging
 from ..helpers import parse_message
 from ..async_helpers import admin_check
 from .. import param
+from ..botcore.cog import slash_admin_only
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -31,7 +32,8 @@ class MessageParse(commands.Cog):
     async def cog_check(self, ctx):
         return await self._can_run(ctx)
 
-    @commands.command(hidden=True)
+    @commands.hybrid_command(hidden=True)
+    @slash_admin_only
     @commands.check(admin_check)
     async def stfu(self, ctx):
         """Silent this cog"""

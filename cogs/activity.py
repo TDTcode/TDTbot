@@ -9,6 +9,7 @@ from .. import param
 from ..botcore.storage import IntPermaDict
 from ..helpers import epoch, int_time, find_role, localize
 from ..async_helpers import admin_check, split_send
+from ..botcore.cog import slash_admin_only
 from .supporters import supporters_fn
 
 
@@ -154,9 +155,11 @@ class Activity(commands.Cog):
             self._cached_search['use_ids'] = use_ids
         return data
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def inactivity(self, ctx, role: discord.Role = None, dt: int = None):
         """<role (optional)> shows how long members have been inactive for."""
+        await ctx.defer()  # slash commands must answer within 3 s
         await ctx.send("Hold on while I parse the server history.")
         await self._async_init()
         if dt is None:
@@ -172,23 +175,27 @@ class Activity(commands.Cog):
                for i in items]
         await split_send(ctx, msg, style='```')
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def set_activity_debug(self, ctx):
         """Turns on debug mode for activity."""
         self._debug = True
         await ctx.send("Activity cog now in debugging mode.")
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def unset_activity_debug(self, ctx):
         """Turns off debug mode for activity."""
         self._debug = False
         await ctx.send("Activity cog now in normal mode.")
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def purge(self, ctx, skip_supporters: bool = False):
         """<role (optional)> purges the activity data for the given role."""
+        await ctx.defer()  # slash commands must answer within 3 s
         if self._debug:
             await ctx.send("`<Running in debug mode>`")
         await ctx.send("Hold on while I purge the activity data.")
@@ -224,9 +231,11 @@ class Activity(commands.Cog):
         await split_send(ctx, errors + output)
         return
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def full_purge(self, ctx, role: discord.Role = None):
         """<role (optional)> shows members that have been inactive for over a week."""
+        await ctx.defer()  # slash commands must answer within 3 s
         if self._debug:
             await ctx.send("`<Running in debug mode>`")
         await ctx.send("Hold on while I parse the server history.")
@@ -307,14 +316,17 @@ class Activity(commands.Cog):
                         await msg.add_reaction('👌')
                         return
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def activity_init_status(self, ctx):
         """Shows the status of the activity init."""
         await ctx.send('init = {0._init}, init_finished = {0._init_finished}.'.format(self))
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def parse_cached(self, ctx, member: discord.Member = None):
         """<member (optional:caller)> parses the cached activity data for a member."""
+        await ctx.defer()  # slash commands must answer within 3 s
         if member is None:
             member = ctx.author
         name = member.display_name
@@ -324,9 +336,11 @@ class Activity(commands.Cog):
         msg = ' '.join([str(i) for i in [name, value]])
         await ctx.send(msg)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def parse_data(self, ctx, member: discord.Member = None):
         """<member (optional:caller)> parses the activity data for a member."""
+        await ctx.defer()  # slash commands must answer within 3 s
         if member is None:
             member = ctx.author
         name = member.display_name

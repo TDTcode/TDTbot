@@ -38,33 +38,32 @@ class Lore(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.command()
-    async def lore(self, ctx, *args):
+    @commands.hybrid_command()
+    async def lore(self, ctx, *, title: str = ''):
         """
         Lore
         """
+        args = title.split()
         with open(param.rc('lore_file'), 'r') as f:
             content = f.read()
         lores = [i for i in re.finditer(_regex, content, re.MULTILINE) if i]
         if not args:
             return await ctx.send(format_card(random.choice(lores)))
         else:
-            num = None
-            try:
-                if str(int(args[-1])) == args[-1].strip():
-                    title = ' '.join(args[:-1])
-                    num = roman_num(int(args[-1]))
-                else:
-                    if re.matchall("^[IVXLCM]+$", args[-1].upper().strip()):
-                        title = ' '.join(args[:-1])
-                        num = ' '.join(args[:-1]).upper().strip()
-                    raise ValueError
-            except ValueError:
-                title = " ".join(args)
-            title = title.lower().strip()
+            full = " ".join(args).lower().strip()
+            title, num = full, None
+            last = args[-1].strip()
+            if last.isdecimal() and 0 < int(last) < 4000:
+                title = " ".join(args[:-1]).lower().strip()
+                num = roman_num(int(last))
+            elif re.fullmatch("[IVXLCM]+", last.upper()):
+                title = " ".join(args[:-1]).lower().strip()
+                num = last.upper()
             cards = [i for i in lores if i['title'].lower().strip() == title]
+            if not cards:  # the last word was part of the title (e.g. "Mix")
+                title, num = full, None
+                cards = [i for i in lores if i['title'].lower().strip() == title]
             if num:
-                num = num.upper().strip()
                 tmp = [i for i in cards if i['number'].strip() == num]
                 cards = tmp if tmp else cards
             try:

@@ -3,10 +3,10 @@ import discord  # type: ignore
 from discord.ext import commands  # type: ignore
 import os
 import logging
-from typing import Union
 from ..botcore.cogs.admin_tools import AdminTools as _CoreAdminTools
 from ..botcore.storage import PermaDict
 from ..helpers import emotes_equal
+from ..botcore.cog import slash_admin_only
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -21,9 +21,9 @@ class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
         self.stickies = PermaDict(_dbm)
         self._sticky_lock = asyncio.Lock()
 
-    @commands.command()
-    async def clear_rxn(self, ctx, emote: str, msg_id: int = None,
-                        channel: Union[discord.abc.Messageable, int] = None):
+    @commands.hybrid_command()
+    @slash_admin_only
+    async def clear_rxn(self, ctx, emote: str, msg_id: str = None, channel: str = None):
         """<emote> <message id (optional)> <channel (optional)>
         Clear all of the specified reaction for the message
 
@@ -31,11 +31,16 @@ class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
         <message id> defaults to the message that's being replied to.
         <channel> defaults to the channel where this command was entered."""
         logger.info('clear_rxn: {}'.format(dict(ctx=ctx, emote=emote, msg_id=msg_id, channel=channel)))
-        ref = ctx.message.reference
+        ref = None if ctx.interaction else ctx.message.reference
         try:
             emote = int(emote)
         except ValueError:
             pass
+        if channel is not None:
+            try:
+                channel = int(channel)  # (slash commands cannot take ids as numbers: too big)
+            except ValueError:
+                channel = await commands.TextChannelConverter().convert(ctx, channel)
         if isinstance(channel, int):
             channel_id = channel
             channel = self.bot.find_channel(channel_id)
@@ -45,7 +50,7 @@ class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
             channel = ctx.channel
         msg = None
         if msg_id is not None:
-            msg = await channel.fetch_message(msg_id)
+            msg = await channel.fetch_message(int(msg_id))
         if msg is None and msg_id is None and ref:
             if hasattr(ref, 'resolved'):
                 msg = ref.resolved
@@ -74,7 +79,8 @@ class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
         elif channel_id in self.stickies:
             del self.stickies[channel_id]
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def sticky(self, ctx, message, channel: discord.TextChannel = None,
                      reply: discord.Message = None):
         """<message> <channel (optional)> <reply (optional)> - Make a sticky message (untested)"""
@@ -83,13 +89,14 @@ class AdminTools(_CoreAdminTools, command_attrs={"hidden": True}):
         msg = await channel.send(message, reference=reply, mention_author=False)
         self._add_sticky(msg)
 
-    @commands.command(aliases=['wd40'])
+    @commands.hybrid_command(aliases=['wd40'])
+    @slash_admin_only
     async def unsticky(self, ctx, message: discord.Message = None):
         """<message> - Remove a sticky message"""
         if message is not None:
             self._rm_sticky(message.id, message.channel.id)
             return
-        ref = ctx.message.reference
+        ref = None if ctx.interaction else ctx.message.reference
         if ref is None:
             await ctx.send("Reply to the sticky message, or give its id or link.")
             return

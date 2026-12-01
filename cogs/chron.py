@@ -7,6 +7,7 @@ import logging
 from .. import param
 # from ..helpers import *
 from ..async_helpers import admin_check, wait_until
+from ..botcore.cog import slash_admin_only
 
 logger = logging.getLogger('discord.' + __name__)
 
@@ -112,7 +113,8 @@ class Chron(commands.Cog):
         for task in self.tasks:
             task.cancel()
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def monthly_task(self, ctx):
         pass
 

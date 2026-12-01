@@ -4,6 +4,7 @@ import discord  # type: ignore
 from discord.ext import commands  # type: ignore
 
 from ..async_helpers import split_send
+from ..botcore.cog import slash_admin_only
 from ..botcore.cogs.debugging import Debugging as _CoreDebugging
 
 logger = logging.getLogger('discord.' + __name__)
@@ -12,9 +13,11 @@ logger = logging.getLogger('discord.' + __name__)
 class Debugging(_CoreDebugging, command_attrs={"hidden": True}):
     """The shared debugging commands, plus member_hist"""
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     async def member_hist(self, ctx, member: discord.Member = None):
         """<member (optional)> shows member history (past 10 entries)"""
+        await ctx.defer()  # slash commands must answer within 3 s
         if member is None:
             member = ctx.author
         hist = [h async for h in member.history(limit=10)]
