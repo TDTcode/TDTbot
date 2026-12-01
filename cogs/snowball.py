@@ -23,11 +23,11 @@ import logging
 import os
 import random
 import time
-import zoneinfo
 from collections import Counter
 from dataclasses import dataclass, field
 
 import discord  # type: ignore
+import pytz
 from discord.ext import commands  # type: ignore
 
 from .. import param
@@ -93,7 +93,7 @@ _hit_key = _name_base + "hit_until"    # (player) epoch time the Snowballed role
 THROW, COVER = "throw", "cover"
 _max_options = 25                      # discord's limit on options in a select menu
 _token_life = datetime.timedelta(minutes=14)  # an interaction can be followed up for 15 minutes
-_tz = zoneinfo.ZoneInfo(param.rc("timezone"))
+_tz = pytz.timezone(param.rc("timezone"))
 
 
 def _now():
