@@ -212,7 +212,7 @@ class Welcome(commands.Cog):
                     if msg.content == out:
                         return
                 await log_channel.send(out)
-            now = localize(datetime.datetime.utcnow())
+            now = datetime.datetime.now(datetime.UTC)
             # if in joined in last 2 weeks
             if (now - localize(payload.member.joined_at)).seconds // 86400 < 14:
                 if payload.member.top_role < recruit:

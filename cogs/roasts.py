@@ -143,7 +143,7 @@ class Roast(commands.Cog):
     @commands.Cog.listener()
     async def on_raw_message_delete(self, payload):
         if payload.message_id in self._roasts:
-            now = datetime.datetime.utcnow().replace(tzinfo=None)
+            now = datetime.datetime.now(datetime.UTC)  # aware, like the audit log's created_at and `after=`
             guild = await self.bot.fetch_guild(payload.guild_id)
             opt = dict(action=_m_delete, after=now - _min)
             out = []
