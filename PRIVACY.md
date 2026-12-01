@@ -1,6 +1,8 @@
 # TDTbot Privacy Policy
 
-**Last updated: September 23, 2026**
+**Last updated: November 8, 2026**
+
+This policy is also available online at <https://github.com/TDTcode/TDTbot/blob/master/PRIVACY.md>.
 
 TDTbot is a Discord community-management and moderation bot operated for The Dream Team Discord community.
 
