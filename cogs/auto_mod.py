@@ -56,8 +56,9 @@ class AutoMod(commands.Cog):
     @property
     def mentions(self):
         if self._mentions is None:
-            self._mentions = " ".join([find_role(self.bot.tdt(), i).mention
-                                      for i in ["admin", "devoted"]])
+            guild = self.bot.tdt()
+            found = [find_role(guild, i) for i in ["admin", "devoted"]]
+            self._mentions = " ".join([role.mention for role in found if role])  # a guild may lack a role
         return self._mentions
 
     @property

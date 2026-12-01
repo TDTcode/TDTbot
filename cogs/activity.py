@@ -101,7 +101,7 @@ class Activity(commands.Cog):
                            ctx=None, save=None):
         if guild is None:
             if ctx is None:
-                guild = [g for g in self.bot.guilds if g.name == "The Dream Team"][0]
+                guild = self.bot.tdt()  # the home guild, from the config: not found by its (hard-coded) name
             else:
                 guild = ctx.guild
         if members is None:
