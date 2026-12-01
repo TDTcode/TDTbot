@@ -6,7 +6,7 @@ import discord  # type: ignore # noqa: F401
 from discord.ext import commands  # type: ignore
 
 from ..async_helpers import admin_check
-from ..helpers import find_channel, find_role, localize
+from ..helpers import find_channel, find_role
 from ..param import channels, emoji2role, messages, rc, roles
 
 logger = logging.getLogger("discord." + __name__)
@@ -212,18 +212,16 @@ class Welcome(commands.Cog):
                     if msg.content == out:
                         return
                 await log_channel.send(out)
-            now = datetime.datetime.now(datetime.UTC)
-            # if in joined in last 2 weeks
-            if (now - localize(payload.member.joined_at)).seconds // 86400 < 14:
-                if payload.member.top_role < recruit:
-                    reason = "Agreed to code of conduct."
-                    await payload.member.add_roles(recruit, reason=reason)
-                # if they reacted before this with a platform role
-                msg = await self.fetch_coc()
-                for rxn in msg.reactions:
-                    if getattr(rxn.emoji, "id", rxn.emoji) in self._emoji_dict:
-                        if payload.member in [u async for u in rxn.users()]:
-                            await self.bot.emoji2role(*args, emoji=rxn.emoji, **kwargs)
+            # whoever agrees becomes a recruit, however long ago they joined
+            if payload.member.top_role < recruit:
+                reason = "Agreed to code of conduct."
+                await payload.member.add_roles(recruit, reason=reason)
+            # if they reacted before this with a platform role
+            msg = await self.fetch_coc()
+            for rxn in msg.reactions:
+                if getattr(rxn.emoji, "id", rxn.emoji) in self._emoji_dict:
+                    if payload.member in [u async for u in rxn.users()]:
+                        await self.bot.emoji2role(*args, emoji=rxn.emoji, **kwargs)
             return
         if hasattr(payload.emoji, "id"):
             await self.bot.emoji2role(*args, **kwargs)
