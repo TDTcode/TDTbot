@@ -6,7 +6,6 @@ import logging
 import pickle
 import os
 from .. import param
-from ..version import usingV2
 from ..helpers import epoch, int_time, find_role, localize
 from ..async_helpers import admin_check, split_send
 from .supporters import supporters_fn
@@ -337,10 +336,6 @@ class Activity(commands.Cog):
         await ctx.send(msg)
 
 
-if usingV2:
-    async def setup(bot):
-        cog = Activity(bot, debug=False)
-        await bot.add_cog(cog)
-else:
-    def setup(bot):
-        bot.add_cog(Activity(bot, debug=False))
+async def setup(bot):
+    cog = Activity(bot, debug=False)
+    await bot.add_cog(cog)

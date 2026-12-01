@@ -6,7 +6,6 @@ from .. import param
 from ..param import messages, roles, rc
 from ..helpers import emotes_equal, find_channel
 from ..async_helpers import admin_check, split_send
-from ..version import usingV2
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -260,10 +259,6 @@ class MainCommands(commands.Cog):
         await split_send(ctx, matches)
 
 
-if usingV2:
-    async def setup(bot):
-        cog = MainCommands(bot)
-        await bot.add_cog(cog)
-else:
-    def setup(bot):
-        bot.add_cog(MainCommands(bot))
+async def setup(bot):
+    cog = MainCommands(bot)
+    await bot.add_cog(cog)

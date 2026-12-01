@@ -4,7 +4,6 @@ import logging
 from ..helpers import find_channel
 from ..async_helpers import admin_check, split_send
 from .. import git_manage
-from ..version import usingV2
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -65,9 +64,7 @@ class Debugging(commands.Cog):
         extensions = list(self.bot.extensions)
         msg = 'Reloading ' + ', '.join([i.split('.')[-1] for i in extensions])
         for i in extensions:
-            result = self.bot.reload_extension(i)
-            if usingV2:  # discord.py 2: a coroutine that does nothing unless awaited
-                await result
+            await self.bot.reload_extension(i)
         await ctx.send(msg.rstrip(', '))
 
     @commands.command()
@@ -89,9 +86,7 @@ class Debugging(commands.Cog):
     @commands.command()
     async def reload_extension(self, ctx, name):
         """<name> - Reloads an extension"""
-        result = self.bot.reload_extension(name)
-        if usingV2:
-            await result
+        await self.bot.reload_extension(name)
         await ctx.send('Reloaded ' + name)
 
     @commands.command()
@@ -186,10 +181,6 @@ class Debugging(commands.Cog):
             await split_send(ctx, out)
 
 
-if usingV2:
-    async def setup(bot):
-        cog = Debugging(bot)
-        await bot.add_cog(cog)
-else:
-    def setup(bot):
-        bot.add_cog(Debugging(bot))
+async def setup(bot):
+    cog = Debugging(bot)
+    await bot.add_cog(cog)

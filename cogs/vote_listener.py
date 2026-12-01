@@ -3,7 +3,6 @@ from discord.ext import commands  # type: ignore
 import datetime
 from ..helpers import emotes_equal, parse_message, localize
 from ..param import channels
-from ..version import usingV2
 import logging
 
 
@@ -125,10 +124,6 @@ class VoteListener(commands.Cog):
         await listener.parse_votes(payload, self.bot)
 
 
-if usingV2:
-    async def setup(bot):
-        cog = VoteListener(bot)
-        await bot.add_cog(cog)
-else:
-    def setup(bot):
-        bot.add_cog(VoteListener(bot))
+async def setup(bot):
+    cog = VoteListener(bot)
+    await bot.add_cog(cog)

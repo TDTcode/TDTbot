@@ -10,7 +10,6 @@ from .. import param
 from ..param import PermaDict, channels
 from ..helpers import int_time, parse_message
 from ..async_helpers import admin_check, split_send
-from ..version import usingV2
 
 
 def tweet(message):
@@ -163,10 +162,6 @@ class Content(commands.Cog):
         await split_send(ctx, lines, style='```')
 
 
-if usingV2:
-    async def setup(bot):
-        cog = Content(bot)
-        await bot.add_cog(cog)
-else:
-    def setup(bot):
-        bot.add_cog(Content(bot))
+async def setup(bot):
+    cog = Content(bot)
+    await bot.add_cog(cog)

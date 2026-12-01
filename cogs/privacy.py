@@ -2,7 +2,6 @@ from pathlib import Path
 
 from discord.ext import commands  # type: ignore
 from ..async_helpers import split_send
-from ..version import usingV2
 
 
 PRIVACY_POLICY_URL = 'https://github.com/TDTcode/TDTbot/blob/master/PRIVACY.md'
@@ -26,10 +25,6 @@ class Privacy(commands.Cog):
         await split_send(ctx, policy)
 
 
-if usingV2:
-    async def setup(bot):
-        cog = Privacy(bot)
-        await bot.add_cog(cog)
-else:
-    def setup(bot):
-        bot.add_cog(Privacy(bot))
+async def setup(bot):
+    cog = Privacy(bot)
+    await bot.add_cog(cog)

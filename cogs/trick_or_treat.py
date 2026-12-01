@@ -19,7 +19,6 @@ from ..param import messages, channels
 from ..helpers import find_role, second, day
 from ..config import UserConfig
 from ..async_helpers import split_send, sleep, admin_check, wait_until
-from ..version import usingV2
 import logging
 try:
     import ephem
@@ -630,12 +629,7 @@ class TrickOrTreat(commands.Cog):
                 pass
 
 
-if usingV2:
-    async def setup(bot):
-        if _game_on:
-            cog = TrickOrTreat(bot)
-            await bot.add_cog(cog)
-else:
-    def setup(bot):
-        if _game_on:
-            bot.add_cog(TrickOrTreat(bot))
+async def setup(bot):
+    if _game_on:
+        cog = TrickOrTreat(bot)
+        await bot.add_cog(cog)

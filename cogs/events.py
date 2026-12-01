@@ -12,7 +12,6 @@ from typing import Union
 from .. import param
 from ..helpers import parse_timezone, minute, day, localize, delocalize
 from ..async_helpers import admin_check, wait_until, split_send
-from ..version import usingV2
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -733,10 +732,6 @@ class Events(commands.Cog):
         await split_send(ctx, out)
 
 
-if usingV2:
-    async def setup(bot):
-        cog = Events(bot)
-        await bot.add_cog(cog)
-else:
-    def setup(bot):
-        bot.add_cog(Events(bot))
+async def setup(bot):
+    cog = Events(bot)
+    await bot.add_cog(cog)

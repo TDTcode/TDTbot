@@ -8,7 +8,6 @@ from discord.ext import commands  # type: ignore
 from ..async_helpers import admin_check
 from ..helpers import find_channel, find_role, localize
 from ..param import channels, emoji2role, messages, rc, roles
-from ..version import usingV2
 
 logger = logging.getLogger("discord." + __name__)
 _CoC_id = messages.CoC
@@ -274,12 +273,6 @@ class Welcome(commands.Cog):
                 await rxn.clear()
 
 
-if usingV2:
-
-    async def setup(bot):
-        cog = Welcome(bot)
-        await bot.add_cog(cog)
-else:
-
-    def setup(bot):
-        bot.add_cog(Welcome(bot))
+async def setup(bot):
+    cog = Welcome(bot)
+    await bot.add_cog(cog)

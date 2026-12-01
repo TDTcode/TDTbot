@@ -7,7 +7,6 @@ from .. import param
 from ..config import UserConfig
 from ..helpers import find_role, emotes_equal, clean_string
 from ..async_helpers import admin_check, parse_payload, split_send
-from ..version import usingV2
 
 
 logger = logging.getLogger('discord.' + __name__)
@@ -322,10 +321,6 @@ class DirectMessages(commands.Cog):
                     del self._kicks[payload.message_id]
 
 
-if usingV2:
-    async def setup(bot):
-        cog = DirectMessages(bot)
-        await bot.add_cog(cog)
-else:
-    def setup(bot):
-        bot.add_cog(DirectMessages(bot))
+async def setup(bot):
+    cog = DirectMessages(bot)
+    await bot.add_cog(cog)
