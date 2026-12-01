@@ -16,7 +16,7 @@ import pytz
 import random
 from .. import param
 from ..param import messages, channels
-from ..helpers import find_role, second, day
+from ..helpers import find_role, second, day, localize
 from ..config import UserConfig
 from ..async_helpers import split_send, sleep, admin_check, wait_until
 import logging
@@ -52,8 +52,9 @@ _bot = "tdt.trick_or_treat.msg." + year
 _nlast = "tdt.trick_or_treat.nlast." + year
 # start/stop datetime
 _tz = pytz.timezone(param.rc('timezone'))
-_start_time = datetime.datetime(iyear, 10, 1, 0, 0, 0, 0, _tz)
-_stop_time = datetime.datetime(iyear, 11, 1, 0, 0, 0, 0, _tz)
+# (pytz zones must be attached with localize(): datetime(..., tzinfo=_tz) gives the zone's historical LMT offset)
+_start_time = _tz.localize(datetime.datetime(iyear, 10, 1))
+_stop_time = _tz.localize(datetime.datetime(iyear, 11, 1))
 
 # manual page
 _manual = channels.manual_page
@@ -91,9 +92,9 @@ def get_phase(dt=None):
     # to conveniently extract the percent time between one new moon and the next
     # This corresponds (somewhat roughly) to the phase of the moon.
 
-    if dt is None:
-        dt = datetime.datetime.now()
-    date = ephem.Date(dt)
+    # ephem reads a datetime as UTC: give it naive UTC, whatever the host's timezone
+    dt = datetime.datetime.now(_utc) if dt is None else localize(dt)
+    date = ephem.Date(dt.astimezone(_utc).replace(tzinfo=None))
 
     nnm = ephem.next_new_moon(date)
     pnm = ephem.previous_new_moon(date)
@@ -120,7 +121,7 @@ class TrickOrTreat(commands.Cog):
         self._init = False
         self._active_message_id = None
         self._awaiting = None
-        self._last = datetime.datetime.now()
+        self._last = datetime.datetime.now(_utc)
         self._game_on = _game_on
         self._role = None
         self._channel = None
@@ -154,6 +155,11 @@ class TrickOrTreat(commands.Cog):
         self._rule_id = message.id
         self._enroll_emoji_role()
         return message.id
+
+    @staticmethod
+    def _before_start():
+        """Is it before the start of this year's game?"""
+        return datetime.datetime.now(_utc) < _start_time
 
     @property
     def game_on(self):
@@ -233,7 +239,7 @@ class TrickOrTreat(commands.Cog):
         if self._awaiting:
             return
         msg = 'TrickOrTreat.send_message waiting for {:} s ({:})'
-        logger.info(msg.format(dt, datetime.datetime.now() + dt * second))
+        logger.info(msg.format(dt, datetime.datetime.now(_utc) + dt * second))
         # send new active game message
         msg = await self.channel.send(_msg)
         self._set_msg_id(msg.id)
@@ -326,7 +332,7 @@ class TrickOrTreat(commands.Cog):
             if dt is True:
                 dt = random_time()
             msg = 'TrickOrTreat.finish_count waiting for {:} s ({:})'
-            logger.info(msg.format(dt, datetime.datetime.now() + dt * second))
+            logger.info(msg.format(dt, datetime.datetime.now(_utc) + dt * second))
             if self._awaiting is None:
                 self._awaiting = mid
             await sleep(dt)
@@ -396,7 +402,7 @@ class TrickOrTreat(commands.Cog):
                 # self._awaiting = None
                 self._lock = False
                 return self.count_later(dt=set_timer, mid=mid, nlast=max(noa_tot, nlast - 1))
-            self._last = datetime.datetime.now()
+            self._last = datetime.datetime.now(_utc)
             ntrick -= 1
             ntreat -= 1
             results = ' {:} x {:} vs {:} x {:}'
@@ -499,7 +505,7 @@ class TrickOrTreat(commands.Cog):
             if not self._rule_id:
                 if self.game_on:
                     await self._post_or_fetch_start_message()
-                elif datetime.datetime.now() < _start_time:
+                elif self._before_start():
                     await wait_until(_start_time)
                     await asyncio.sleep(1)
                     await self._post_or_fetch_start_message()
@@ -511,7 +517,7 @@ class TrickOrTreat(commands.Cog):
                 self.count_later(dt=True, mid=self.message_id)
                 sent = True
         if not self.message_id:
-            if datetime.datetime.now() - self._last > datetime.timedelta(minutes=5):
+            if datetime.datetime.now(_utc) - self._last > datetime.timedelta(minutes=5):
                 await self.send_message(dt=1)
                 return
         if not self._awaiting and not sent:
