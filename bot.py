@@ -176,7 +176,7 @@ class MainBot(commands.Bot):
             out = None
         if fallback and out is None:
             return user_id
-        return None
+        return out
 
     def enroll_emoji_role(self, *args, **kwargs):
         """Enroll a function to handle an emoji reaction"""

@@ -274,3 +274,17 @@ async def test_emoji2role_delete_removes_role(bot, monkeypatch):
     assert role in member.removed
     assert other_role in member.removed
     assert role not in member.roles
+
+
+@pytest.mark.asyncio
+async def test_get_or_fetch_user_returns_the_user_it_fetched(bot):
+    """Regression: the final fetch_user result used to be thrown away (`return None`)."""
+    user = types.SimpleNamespace(id=42, name="fetched-user")
+    bot.get_user = lambda uid: None
+
+    async def fake_fetch_user(uid):
+        return user
+
+    bot.fetch_user = fake_fetch_user
+
+    assert await bot.get_or_fetch_user(42) is user
