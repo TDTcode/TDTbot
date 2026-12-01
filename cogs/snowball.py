@@ -33,6 +33,7 @@ from discord.ext import commands  # type: ignore
 from .. import param
 from ..async_helpers import admin_check, sleep, split_send
 from ..botcore import CoreCog
+from ..botcore.cog import slash_admin_only
 from ..config import UserConfig
 from ..helpers import find_role
 
@@ -592,22 +593,31 @@ class Snowball(CoreCog):
         else:
             await destination.send("Nobody has played yet.")
 
-    # -- commands -------------------------------------------------------------------
-    @commands.command()
+    # -- commands (hybrid: prefix and slash) ------------------------------------------
+    @commands.hybrid_command()
     async def snow_rankings(self, ctx):
         """Show the snowball game rankings"""
-        await self._send_rankings(self._game_channel() if self.game_on else ctx)
+        channel = self._game_channel() if self.game_on else None
+        if channel is None or channel == ctx.channel:
+            await self._send_rankings(ctx)
+        else:
+            await self._send_rankings(channel)
+            # a slash command must be answered, and this answer is only for the caller
+            await ctx.send(f"Posted the rankings in {channel.mention}.", ephemeral=True)
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def snow_volley(self, ctx):
         """Call a volley right now"""
         if self._lock.locked():
-            await ctx.send("A volley is already in the air.")
+            await ctx.send("A volley is already in the air.", ephemeral=True)
             return
+        await ctx.send("Calling a volley.", ephemeral=True)
         self._spawn(self.run_volley())
 
-    @commands.command()
+    @commands.hybrid_command()
+    @slash_admin_only
     @commands.check(admin_check)
     async def snow_end(self, ctx):
         """Finish the snowball game"""

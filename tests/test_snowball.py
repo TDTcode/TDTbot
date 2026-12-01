@@ -219,3 +219,15 @@ def test_bad_environment_values_fall_back_to_the_default(bad, monkeypatch, caplo
     monkeypatch.setenv("SNOWBALL_WINDOW", bad)
     assert sb._env("WINDOW", 180) == 180
     assert "SNOWBALL_WINDOW" in caplog.text
+
+
+def test_every_command_is_hybrid():
+    cog = sb.Snowball(mock.Mock())
+    commands = cog.get_commands()
+    assert {c.name for c in commands} == {"snow_rankings", "snow_volley", "snow_end"}
+    assert all(isinstance(c, sb.commands.HybridCommand) for c in commands)
+    # slash versions of the admin commands are hidden from non-admins; rankings is for everyone
+    tree = {c.name: c.app_command for c in commands}
+    assert tree["snow_rankings"].default_permissions is None
+    assert tree["snow_volley"].default_permissions.administrator
+    assert tree["snow_end"].default_permissions.administrator
