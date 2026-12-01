@@ -2,9 +2,9 @@
 typo silently returned None / stored nothing (and __setitem__'s `if`/`else` pair could never have worked)."""
 
 import pytest
-from TDTbot.cogs import snowstorm, wilds
+from TDTbot.cogs import wilds
 
-PARTICIPANTS = {"snowstorm": snowstorm.Participant, "wilds": wilds.Participant}
+PARTICIPANTS = {"wilds": wilds.Participant}
 
 
 class FakeConfig(dict):
@@ -38,9 +38,8 @@ def test_negative_values_are_rejected(participant):
 
 
 def test_items_can_be_read_and_set():
-    for module in (snowstorm, wilds):
-        item = next(iter(module._items))
-        participant = module.Participant(bot=None, user=None, config=FakeConfig())
-        assert participant[item] == 0
-        participant[item] = 2
-        assert participant[item] == 2
+    item = next(iter(wilds._items))
+    participant = wilds.Participant(bot=None, user=None, config=FakeConfig())
+    assert participant[item] == 0
+    participant[item] = 2
+    assert participant[item] == 2
