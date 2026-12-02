@@ -196,3 +196,41 @@ async def test_spam_debug_mode_logs_the_message_with_its_link():
     await cog.on_message(message)
     text = log.send.await_args.args[0]
     assert "https://jump" in text and "discord.gift/abc" in text
+
+
+# --- internal callers have no ctx (no slash interaction to defer) ---
+
+from TDTbot.cogs import trick_or_treat, welcome  # noqa: E402
+
+
+async def test_welcome_startup_cleans_the_manual_page_without_a_context():
+    """Regression: _async_init called the command with ctx=None, and the command awaited ctx.defer()."""
+    cog = welcome.Welcome(mock.Mock(find_channel=mock.Mock(return_value=None)))
+    await cog._async_init()
+    assert cog._init is True
+
+
+async def test_cleaning_the_coc_after_a_reaction_needs_no_context():
+    cog = welcome.Welcome(mock.Mock())
+    cog.fetch_coc = mock.AsyncMock(return_value=mock.Mock(reactions=[]))
+    await cog._clean_coc()
+    cog.fetch_coc.assert_awaited_once()
+
+
+async def test_the_clean_commands_defer_then_clean():
+    cog = welcome.Welcome(mock.Mock())
+    cog._clean_coc = mock.AsyncMock()
+    cog._clean_manual_page = mock.AsyncMock()
+    ctx = mock.Mock(defer=mock.AsyncMock())
+    await welcome.Welcome.clean_coc.callback(cog, ctx)
+    await welcome.Welcome.clean_manual_page.callback(cog, ctx)
+    assert ctx.defer.await_count == 2
+    cog._clean_coc.assert_awaited_once()
+    cog._clean_manual_page.assert_awaited_once()
+
+
+async def test_trick_or_treat_stays_off_when_its_channel_is_missing(caplog):
+    """Regression: on_ready crashed with 'NoneType' has no attribute 'fetch_message'."""
+    cog = trick_or_treat.TrickOrTreat(mock.Mock(find_channel=mock.Mock(return_value=None)))
+    await cog._async_init()
+    assert "not found" in caplog.text

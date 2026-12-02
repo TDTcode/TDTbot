@@ -500,6 +500,9 @@ class TrickOrTreat(commands.Cog):
 
     async def _async_init(self):
         # print("_async_init")
+        if self.channel is None:
+            logger.warning("TrickOrTreat: channel %r not found; the game stays off.", _channel)
+            return
         sent = False
         if not self._init:
             if not self._rule_id:

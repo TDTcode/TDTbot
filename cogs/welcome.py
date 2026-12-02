@@ -87,7 +87,7 @@ class Welcome(commands.Cog):
     async def _async_init(self):
         if self._init:
             return
-        await self.clean_manual_page(None)
+        await self._clean_manual_page()
         self._init = True
 
     @commands.Cog.listener()
@@ -230,13 +230,16 @@ class Welcome(commands.Cog):
             return
         if hasattr(payload.emoji, "id"):
             await self.bot.emoji2role(*args, **kwargs)
-        await self.clean_coc(None)
+        await self._clean_coc()
 
     @commands.hybrid_command()
     @slash_admin_only
     async def clean_coc(self, ctx):
         """Clean up reactions to the CoC message"""
         await ctx.defer()  # slash commands must answer within 3 s
+        await self._clean_coc()
+
+    async def _clean_coc(self):
         msg = await self.fetch_coc()
         for rxn in msg.reactions:
             if getattr(rxn.emoji, "id", rxn.emoji) not in list(self._emoji_dict) + ["👍"]:
@@ -247,6 +250,9 @@ class Welcome(commands.Cog):
     async def clean_manual_page(self, ctx):
         """Clean up reactions in the manual page"""
         await ctx.defer()  # slash commands must answer within 3 s
+        await self._clean_manual_page()
+
+    async def _clean_manual_page(self):
         channel = self.manual_channel
         if channel is None:
             logger.warning("clean_manual_page: the manual page channel was not found.")
